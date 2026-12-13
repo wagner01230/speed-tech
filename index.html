@@ -201,7 +201,7 @@ tr:hover td{background:#f8fafc}
         </div>
       </div>
       <button class="btn login-btn" onclick="tentarLogin()">Entrar no sistema</button>
-      <div class="login-rodape">Acesso restrito. Sistema local + nuvem.<br>v1.7 • SPEED TECH</div>
+      <div class="login-rodape">Acesso restrito. Sistema local + nuvem.<br>v1.8 • SPEED TECH</div>
     </div>
   </div>
 </div>
@@ -235,7 +235,7 @@ tr:hover td{background:#f8fafc}
       <a href="#" data-tela="config">⚙️ Configurações</a>
       <a href="#" data-tela="backup">💾 Backup e restauração</a>
     </nav>
-    <div class="vers">v1.7 • Cloud Sync</div>
+    <div class="vers">v1.8 • Cloud Sync</div>
   </aside>
 
   <main class="main">
@@ -467,7 +467,8 @@ tr:hover td{background:#f8fafc}
 
 <script>
 /* ============================================================
-   SPEED TECH v1.7 — Login + Firebase Realtime Sync
+   SPEED TECH v1.8 — Login + Firebase Realtime Sync
+   URL corrigida: asia-southeast1
    ============================================================ */
 
 const USUARIOS_PERMITIDOS = [
@@ -628,11 +629,12 @@ async function validarPin(){
 
 /* ============================================================
    FIREBASE — Configuração e Sincronização
+   URL CORRIGIDA com base na sua imagem: asia-southeast1
    ============================================================ */
 const firebaseConfig = {
   apiKey: "AIzaSyC2tmoTh5MjzJFra7ZkOGf19wjvyZK_618",
   authDomain: "speed-tech-9f9df.firebaseapp.com",
-  databaseURL: "https://speed-tech-9f9df-default-rtdb.firebaseio.com",
+  databaseURL: "https://speed-tech-9f9df-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "speed-tech-9f9df",
   storageBucket: "speed-tech-9f9df.firebasestorage.app",
   messagingSenderId: "92222851116",
@@ -667,12 +669,10 @@ function iniciarFirebase(){
     fbDB.ref('speedtech/estado').once('value').then(snap=>{
       const dados = snap.val();
       if(dados && dados._ts){
-        // Aplica somente se a nuvem for mais nova
         window._ultimoTsLocal = window._ultimoTsLocal || 0;
         if(dados._ts > window._ultimoTsLocal){
           aplicarDadosDaNuvem(dados, true);
         } else {
-          // Nuvem vazia/antiga → manda o local
           pushParaFirebase();
         }
       } else {
@@ -721,7 +721,7 @@ function configurarListenerFirebase(){
     const dados = snapshot.val();
     if(!dados) return;
     if(fbIgnorarProxima){ fbIgnorarProxima=false; return; }
-    if(dados._origem===ORIGEM_ID) return; // ignora próprio envio
+    if(dados._origem===ORIGEM_ID) return;
     if(dados._ts && dados._ts <= (window._ultimoTsLocal||0)) return;
     console.log('☁️ Recebendo do Firebase');
     aplicarDadosDaNuvem(dados, false);
@@ -731,13 +731,11 @@ function configurarListenerFirebase(){
 async function aplicarDadosDaNuvem(dados, inicial){
   window._ultimoTsLocal = dados._ts;
   ultimaSync = dados._ts;
-  // Atualiza cache local
   ['clientes','produtos','servicos','fornecedores','vendas','orcamentos','os','receber','pagar','caixa','estoque','notas'].forEach(k=>{
     if(Array.isArray(dados[k])) cache[k]=dados[k];
   });
   if(dados.config) cache.config=dados.config;
 
-  // Persiste no IndexedDB
   try{
     for(const s of ['clientes','produtos','servicos','fornecedores','vendas','orcamentos','os','receber','pagar','caixa','estoque','notas']){
       const exist = await dbGetAll(s);
@@ -747,7 +745,6 @@ async function aplicarDadosDaNuvem(dados, inicial){
     if(cache.config && cache.config.id) await dbPut('config',cache.config);
   }catch(e){console.warn('Erro ao persistir:',e);}
 
-  // Atualiza a tela atual
   const ativa = document.querySelector('.secao.ativa');
   if(ativa){
     const id = ativa.id.replace('tela-','');
@@ -1674,7 +1671,7 @@ function gerarRelatorio(){
 
 async function gerarBackup(){
   try{
-    const dados={versao:'1.7',data:agora(),config:cache.config};
+    const dados={versao:'1.8',data:agora(),config:cache.config};
     for(const s of STORES){if(s==='config')continue;dados[s]=await dbGetAll(s);}
     const json=JSON.stringify(dados);
     const blob=new Blob([json],{type:'application/json'});
@@ -1724,7 +1721,6 @@ async function iniciarSistema(){
     document.documentElement.style.setProperty('--azul',cache.config.cor1||'#0d47a1');
     renderDashboard();setInterval(relogio,1000);relogio();
     if(!localStorage.getItem(LS_PREF)){localStorage.setItem(LS_PREF,'ok');msg('Bem-vindo!','warn');}
-    // Inicia Firebase
     setTimeout(()=>iniciarFirebase(),800);
   }catch(e){msg('Erro: '+e.message,'err');}
 }
