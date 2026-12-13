@@ -82,6 +82,11 @@ tr:hover td{background:#f8fafc}
 .hamburguer{display:none;background:var(--azul);color:#fff;font-size:22px;padding:6px 12px;
   border-radius:8px;line-height:1;box-shadow:var(--sombra)}
 .overlay-menu{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49}
+.status-sync{position:fixed;bottom:10px;right:10px;padding:6px 10px;border-radius:20px;font-size:10px;
+  font-weight:600;z-index:200;background:#eee;color:#555;box-shadow:var(--sombra);transition:.3s}
+.status-sync.online{background:#e8f5e9;color:var(--ok)}
+.status-sync.offline{background:#fff3e0;color:var(--warn)}
+.status-sync.sincronizando{background:#e3f2fd;color:var(--azul)}
 @media(max-width:900px){
   .hamburguer{display:block}
   .sidebar{transform:translateX(-100%);transition:transform .25s ease;width:250px;box-shadow:4px 0 18px rgba(0,0,0,.2)}
@@ -128,7 +133,7 @@ tr:hover td{background:#f8fafc}
   .padrao-container{flex-direction:column;align-items:stretch}
   .login-box{max-width:100%}
 }
-@media print{.sidebar,.topo,.no-print,.hamburguer,.overlay-menu{display:none!important}.main{margin:0}.card{box-shadow:none;border:1px solid #ccc}}
+@media print{.sidebar,.topo,.no-print,.hamburguer,.overlay-menu,.status-sync{display:none!important}.main{margin:0}.card{box-shadow:none;border:1px solid #ccc}}
 .doc{background:#fff;padding:24px;max-width:800px;margin:0 auto;font-size:12px;color:#000}
 .doc .cab{display:flex;gap:16px;align-items:center;border-bottom:2px solid var(--azul);padding-bottom:10px;margin-bottom:12px}
 .doc .cab img{max-width:90px;max-height:70px}
@@ -196,12 +201,14 @@ tr:hover td{background:#f8fafc}
         </div>
       </div>
       <button class="btn login-btn" onclick="tentarLogin()">Entrar no sistema</button>
-      <div class="login-rodape">Acesso restrito. Sistema local.<br>v1.6 • SPEED TECH</div>
+      <div class="login-rodape">Acesso restrito. Sistema local + nuvem.<br>v1.7 • SPEED TECH</div>
     </div>
   </div>
 </div>
 
 <div class="overlay-menu" id="overlayMenu" onclick="fecharMenu()"></div>
+
+<div class="status-sync" id="statusSync">☁️ Verificando...</div>
 
 <div class="app" id="appSistema" style="display:none">
   <aside class="sidebar" id="sidebarMenu">
@@ -228,7 +235,7 @@ tr:hover td{background:#f8fafc}
       <a href="#" data-tela="config">⚙️ Configurações</a>
       <a href="#" data-tela="backup">💾 Backup e restauração</a>
     </nav>
-    <div class="vers">v1.6 • Offline • IndexedDB</div>
+    <div class="vers">v1.7 • Cloud Sync</div>
   </aside>
 
   <main class="main">
@@ -424,6 +431,12 @@ tr:hover td{background:#f8fafc}
         <button class="btn-sec" onclick="salvarPin()">Definir PIN</button>
         <p style="font-size:11px;color:var(--txt2);margin-top:8px">A proteção depende também da segurança do dispositivo e navegador. Não é inviolável.</p>
       </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px">☁️ Sincronização em nuvem</h3>
+        <div id="cloudStatus" style="font-size:12px;margin-bottom:10px">Verificando...</div>
+        <button class="btn" onclick="forcarSincronizacao()" style="margin-bottom:8px">🔄 Sincronizar agora</button>
+        <p style="font-size:11px;color:var(--txt2)">Última sincronização: <span id="ultimaSync">—</span></p>
+      </div>
     </section>
 
     <section id="tela-backup" class="secao">
@@ -448,15 +461,19 @@ tr:hover td{background:#f8fafc}
   <footer id="modalFooter"></footer>
 </div></div>
 
+<!-- Firebase v13.5.0 compat (funciona em arquivo único) -->
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-database-compat.js"></script>
+
 <script>
 /* ============================================================
-   SPEED TECH v1.6 — Layout de documentos profissionais
+   SPEED TECH v1.7 — Login + Firebase Realtime Sync
    ============================================================ */
+
 const USUARIOS_PERMITIDOS = [
   { usuario: 'wagner', senha: '211219', nome: 'Administrador' },
   { usuario: 'joao',  senha: '1234',  nome: 'João' },
   { usuario: 'maria', senha: '4321',  nome: 'Maria' },
-  { usuario: 'renildo', senha: '654321',  nome: 'renildo' },
 ];
 let usuarioLogado=null;
 
@@ -563,12 +580,209 @@ async function carregarConfig(){
   cache.config=c||{id:'empresa',nome:'SPEED TECH',razao:'',cnpj:'',tel:'',zap:'',email:'',endereco:'',cidade:'',estado:'',rodape:'Obrigado pela preferência!',cor1:'#0d47a1',cor2:'#c0c0c0',logo:null,pin:null};
   if(cache.config.logo){$('logoMenu').src=cache.config.logo;$('logoLogin').src=cache.config.logo;}
 }
-function renderConfig(){const c=cache.config;$('cfgNome').value=c.nome||'';$('cfgRazao').value=c.razao||'';$('cfgCnpj').value=c.cnpj||'';$('cfgTel').value=c.tel||'';$('cfgZap').value=c.zap||'';$('cfgEmail').value=c.email||'';$('cfgCidade').value=c.cidade||'';$('cfgEstado').value=c.estado||'';$('cfgEndereco').value=c.endereco||'';$('cfgCor1').value=c.cor1||'#0d47a1';$('cfgCor2').value=c.cor2||'#c0c0c0';$('cfgRodape').value=c.rodape||'';}
-async function salvarConfig(){const c=cache.config;c.nome=$('cfgNome').value;c.razao=$('cfgRazao').value;c.cnpj=$('cfgCnpj').value;c.tel=$('cfgTel').value;c.zap=$('cfgZap').value;c.email=$('cfgEmail').value;c.cidade=$('cfgCidade').value;c.estado=$('cfgEstado').value;c.endereco=$('cfgEndereco').value;c.cor1=$('cfgCor1').value;c.cor2=$('cfgCor2').value;c.rodape=$('cfgRodape').value;const file=$('cfgLogo').files[0];if(file){const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});c.logo=data;$('logoMenu').src=data;$('logoLogin').src=data;}await dbPut('config',c);document.documentElement.style.setProperty('--azul',c.cor1);msg('Configurações salvas');}
-async function salvarPin(){const pin=$('cfgPin').value;if(!/^\d{4,8}$/.test(pin)){msg('PIN deve ter 4 a 8 dígitos','err');return;}cache.config.pin=pin;await dbPut('config',cache.config);$('cfgPin').value='';msg('PIN definido');}
-function abrirLoginAdmin(){if(adminLiberado){adminLiberado=false;msg('Sessão admin encerrada','warn');return;}abrirModal('Acesso administrativo',`<div class="grupo"><label>PIN de administrador</label><input type="password" id="pinLogin" placeholder="••••" onkeydown="if(event.key==='Enter')validarPin()"></div><p style="font-size:11px;color:var(--txt2)">Sem PIN cadastrado, o acesso fica livre nesta sessão.</p>`,`<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="validarPin()">Entrar</button>`);}
-async function validarPin(){const pin=$('pinLogin').value;if(!cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado (sem PIN cadastrado)','warn');return;}if(pin===cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado');}else msg('PIN incorreto','err');}
+function renderConfig(){
+  const c=cache.config;
+  $('cfgNome').value=c.nome||'';$('cfgRazao').value=c.razao||'';$('cfgCnpj').value=c.cnpj||'';
+  $('cfgTel').value=c.tel||'';$('cfgZap').value=c.zap||'';$('cfgEmail').value=c.email||'';
+  $('cfgCidade').value=c.cidade||'';$('cfgEstado').value=c.estado||'';$('cfgEndereco').value=c.endereco||'';
+  $('cfgCor1').value=c.cor1||'#0d47a1';$('cfgCor2').value=c.cor2||'#c0c0c0';
+  $('cfgRodape').value=c.rodape||'';
+  atualizarStatusCloud();
+}
+async function salvarConfig(){
+  const c=cache.config;
+  c.nome=$('cfgNome').value;c.razao=$('cfgRazao').value;c.cnpj=$('cfgCnpj').value;
+  c.tel=$('cfgTel').value;c.zap=$('cfgZap').value;c.email=$('cfgEmail').value;
+  c.cidade=$('cfgCidade').value;c.estado=$('cfgEstado').value;c.endereco=$('cfgEndereco').value;
+  c.cor1=$('cfgCor1').value;c.cor2=$('cfgCor2').value;c.rodape=$('cfgRodape').value;
+  const file=$('cfgLogo').files[0];
+  if(file){
+    const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});
+    c.logo=data;$('logoMenu').src=data;$('logoLogin').src=data;
+  }
+  await dbPut('config',c);
+  document.documentElement.style.setProperty('--azul',c.cor1);
+  pushParaFirebase();
+  msg('Configurações salvas');
+}
+async function salvarPin(){
+  const pin=$('cfgPin').value;
+  if(!/^\d{4,8}$/.test(pin)){msg('PIN deve ter 4 a 8 dígitos','err');return;}
+  cache.config.pin=pin;await dbPut('config',cache.config);
+  $('cfgPin').value='';pushParaFirebase();msg('PIN definido');
+}
+function abrirLoginAdmin(){
+  if(adminLiberado){adminLiberado=false;msg('Sessão admin encerrada','warn');return;}
+  abrirModal('Acesso administrativo',
+    `<div class="grupo"><label>PIN de administrador</label><input type="password" id="pinLogin" placeholder="••••" onkeydown="if(event.key==='Enter')validarPin()"></div>
+     <p style="font-size:11px;color:var(--txt2)">Sem PIN cadastrado, o acesso fica livre nesta sessão.</p>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="validarPin()">Entrar</button>`);
+}
+async function validarPin(){
+  const pin=$('pinLogin').value;
+  if(!cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado (sem PIN cadastrado)','warn');return;}
+  if(pin===cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado');}
+  else msg('PIN incorreto','err');
+}
 
+/* ============================================================
+   FIREBASE — Configuração e Sincronização
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyC2tmoTh5MjzJFra7ZkOGf19wjvyZK_618",
+  authDomain: "speed-tech-9f9df.firebaseapp.com",
+  databaseURL: "https://speed-tech-9f9df-default-rtdb.firebaseio.com",
+  projectId: "speed-tech-9f9df",
+  storageBucket: "speed-tech-9f9df.firebasestorage.app",
+  messagingSenderId: "92222851116",
+  appId: "1:92222851116:web:1121fd55d7d1f308dbe989"
+};
+
+let fbDB=null, fbAtivo=false, fbIgnorarProxima=false, fbTimerPush=null;
+let ultimaSync=0;
+const ORIGEM_ID = 'dev-'+Math.random().toString(36).slice(2,8);
+
+function atualizarStatusCloud(){
+  const el=$('statusSync');if(!el)return;
+  if(!navigator.onLine){el.className='status-sync offline';el.textContent='📴 Offline';return;}
+  if(fbAtivo){el.className='status-sync online';el.textContent='☁️ Online';}
+  else{el.className='status-sync offline';el.textContent='⚠ Sem conexão';}
+  const cs=$('cloudStatus');
+  if(cs){
+    if(fbAtivo)cs.innerHTML='<span class="badge bg-ok">Conectado</span> Sincronização em tempo real ativa.';
+    else cs.innerHTML='<span class="badge bg-err">Desconectado</span> Verifique a configuração do Firebase.';
+  }
+  const us=$('ultimaSync');
+  if(us)us.textContent = ultimaSync?new Date(ultimaSync).toLocaleString('pt-BR'):'—';
+}
+
+function iniciarFirebase(){
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    fbDB = firebase.database();
+    fbAtivo = true;
+    configurarListenerFirebase();
+    // Pull inicial (se a nuvem já tem dados, puxa)
+    fbDB.ref('speedtech/estado').once('value').then(snap=>{
+      const dados = snap.val();
+      if(dados && dados._ts){
+        // Aplica somente se a nuvem for mais nova
+        window._ultimoTsLocal = window._ultimoTsLocal || 0;
+        if(dados._ts > window._ultimoTsLocal){
+          aplicarDadosDaNuvem(dados, true);
+        } else {
+          // Nuvem vazia/antiga → manda o local
+          pushParaFirebase();
+        }
+      } else {
+        pushParaFirebase();
+      }
+    }).catch(e=>{console.warn('Pull inicial falhou:',e);pushParaFirebase();});
+    atualizarStatusCloud();
+    msg('☁️ Firebase conectado','ok');
+  }catch(e){
+    console.warn('Firebase indisponível:',e);
+    fbAtivo=false;
+    atualizarStatusCloud();
+    msg('Firebase não conectado. Sistema offline ativo.','warn');
+  }
+}
+
+function pushParaFirebase(){
+  if(!fbAtivo || !navigator.onLine) return;
+  clearTimeout(fbTimerPush);
+  $('statusSync').className='status-sync sincronizando';
+  $('statusSync').textContent='☁️ Sincronizando...';
+  fbTimerPush = setTimeout(async ()=>{
+    try{
+      const dados = {
+        clientes: cache.clientes, produtos: cache.produtos, servicos: cache.servicos,
+        fornecedores: cache.fornecedores, vendas: cache.vendas, orcamentos: cache.orcamentos,
+        os: cache.os, receber: cache.receber, pagar: cache.pagar, caixa: cache.caixa,
+        estoque: cache.estoque, notas: cache.notas, config: cache.config,
+        _ts: Date.now(), _origem: ORIGEM_ID
+      };
+      fbIgnorarProxima = true;
+      await fbDB.ref('speedtech/estado').set(dados);
+      window._ultimoTsLocal = dados._ts;
+      ultimaSync = dados._ts;
+      atualizarStatusCloud();
+      console.log('☁️ Enviado para Firebase');
+    }catch(e){
+      console.warn('Erro ao enviar:',e);
+      atualizarStatusCloud();
+    }
+  }, 500);
+}
+
+function configurarListenerFirebase(){
+  fbDB.ref('speedtech/estado').on('value', snapshot=>{
+    const dados = snapshot.val();
+    if(!dados) return;
+    if(fbIgnorarProxima){ fbIgnorarProxima=false; return; }
+    if(dados._origem===ORIGEM_ID) return; // ignora próprio envio
+    if(dados._ts && dados._ts <= (window._ultimoTsLocal||0)) return;
+    console.log('☁️ Recebendo do Firebase');
+    aplicarDadosDaNuvem(dados, false);
+  });
+}
+
+async function aplicarDadosDaNuvem(dados, inicial){
+  window._ultimoTsLocal = dados._ts;
+  ultimaSync = dados._ts;
+  // Atualiza cache local
+  ['clientes','produtos','servicos','fornecedores','vendas','orcamentos','os','receber','pagar','caixa','estoque','notas'].forEach(k=>{
+    if(Array.isArray(dados[k])) cache[k]=dados[k];
+  });
+  if(dados.config) cache.config=dados.config;
+
+  // Persiste no IndexedDB
+  try{
+    for(const s of ['clientes','produtos','servicos','fornecedores','vendas','orcamentos','os','receber','pagar','caixa','estoque','notas']){
+      const exist = await dbGetAll(s);
+      for(const it of exist) await dbDel(s,it.id);
+      for(const it of cache[s]) await dbPut(s,it);
+    }
+    if(cache.config && cache.config.id) await dbPut('config',cache.config);
+  }catch(e){console.warn('Erro ao persistir:',e);}
+
+  // Atualiza a tela atual
+  const ativa = document.querySelector('.secao.ativa');
+  if(ativa){
+    const id = ativa.id.replace('tela-','');
+    const r = {dashboard:renderDashboard,pdv:renderPDV,orcamentos:renderOrcamentos,os:renderOS,
+      clientes:renderClientes,produtos:renderProdutos,estoque:renderEstoque,servicos:renderServicos,
+      fornecedores:renderFornecedores,notas:renderNotas,receber:renderReceber,pagar:renderPagar,
+      caixa:renderCaixa,config:renderConfig,backup:renderBackup};
+    if(r[id]) r[id]();
+  }
+  preencherSelectClientes();
+  if(cache.config.logo){ $('logoMenu').src=cache.config.logo; $('logoLogin').src=cache.config.logo; }
+  atualizarStatusCloud();
+  if(!inicial) msg('☁️ Dados sincronizados da nuvem','ok');
+}
+
+function forcarSincronizacao(){
+  if(!fbAtivo){msg('Firebase não conectado','err');return;}
+  pushParaFirebase();
+  msg('Sincronização solicitada','ok');
+}
+
+window.addEventListener('online',()=>{
+  atualizarStatusCloud();
+  if(fbAtivo) pushParaFirebase();
+  msg('Internet voltou. Sincronizando...','ok');
+});
+window.addEventListener('offline',()=>{
+  atualizarStatusCloud();
+  msg('Sem internet. Sistema offline ativo.','warn');
+});
+setInterval(atualizarStatusCloud, 15000);
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
 async function renderDashboard(){
   const f=$('filtroDash').value;
   $('dashIni').style.display=f==='custom'?'block':'none';
@@ -653,9 +867,16 @@ async function salvarCliente(id){
   const nome=$('cNome').value.trim();
   if(!nome){msg('Nome é obrigatório','err');return;}
   const obj={id:id||novoId(),codigo:id?(await dbGet('clientes',id)).codigo:await proximoCodigo('clientes','CLI'),nome,cpf:$('cCpf').value,telefone:$('cTel').value,whatsapp:$('cZap').value,email:$('cEmail').value,cep:$('cCep').value,endereco:$('cEnd').value,bairro:$('cBairro').value,cidade:$('cCidade').value,estado:$('cEstado').value,observacoes:$('cObs').value,dataCadastro:agora()};
-  await dbPut('clientes',obj);cache.clientes=await dbGetAll('clientes');fecharModal();renderClientes();preencherSelectClientes();msg('Cliente salvo');
+  await dbPut('clientes',obj);cache.clientes=await dbGetAll('clientes');
+  fecharModal();renderClientes();preencherSelectClientes();
+  pushParaFirebase();
+  msg('Cliente salvo');
 }
-async function excluirCliente(id){if(!confirmar('Excluir este cliente? Registros financeiros vinculados não serão apagados.'))return;await dbDel('clientes',id);cache.clientes=await dbGetAll('clientes');renderClientes();msg('Cliente excluído','warn');}
+async function excluirCliente(id){
+  if(!confirmar('Excluir este cliente? Registros financeiros vinculados não serão apagados.'))return;
+  await dbDel('clientes',id);cache.clientes=await dbGetAll('clientes');
+  renderClientes();pushParaFirebase();msg('Cliente excluído','warn');
+}
 async function verCliente(id){
   const c=await dbGet('clientes',id);
   const vendas=cache.vendas.filter(v=>v.clienteId===id);
@@ -672,7 +893,10 @@ async function verCliente(id){
      <p><b>Contas pendentes:</b> ${contas.length}</p>`,
     `<button class="btn-sec" onclick="fecharModal()">Fechar</button>`);
 }
-function preencherSelectClientes(){const sel=$('pdvCliente');if(!sel)return;sel.innerHTML='<option value="">— Sem cliente —</option>'+cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');}
+function preencherSelectClientes(){
+  const sel=$('pdvCliente');if(!sel)return;
+  sel.innerHTML='<option value="">— Sem cliente —</option>'+cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+}
 
 function renderProdutos(){
   const q=($('buscaProduto').value||'').toLowerCase();
@@ -711,9 +935,13 @@ async function salvarProduto(id){
   const nome=$('pNome').value.trim();
   if(!nome){msg('Nome é obrigatório','err');return;}
   const obj={id:id||novoId(),codigo:id?(await dbGet('produtos',id)).codigo:await proximoCodigo('produtos','P'),nome,barras:$('pBarras').value,categoria:$('pCat').value,marca:$('pMarca').value,modelo:$('pModelo').value,custo:toCent($('pCusto').value),venda:toCent($('pVenda').value),estoque:parseInt($('pEstoque').value)||0,estoqueMin:parseInt($('pEstMin').value)||1,localizacao:$('pLocal').value,fornecedorId:$('pForn').value,descricao:$('pDesc').value,dataCadastro:agora(),foto:null};
-  await dbPut('produtos',obj);cache.produtos=await dbGetAll('produtos');fecharModal();renderProdutos();msg('Produto salvo');
+  await dbPut('produtos',obj);cache.produtos=await dbGetAll('produtos');
+  fecharModal();renderProdutos();pushParaFirebase();msg('Produto salvo');
 }
-async function excluirProduto(id){if(!confirmar('Excluir este produto? Movimentações de estoque serão preservadas.'))return;await dbDel('produtos',id);cache.produtos=await dbGetAll('produtos');renderProdutos();msg('Produto excluído','warn');}
+async function excluirProduto(id){
+  if(!confirmar('Excluir este produto? Movimentações de estoque serão preservadas.'))return;
+  await dbDel('produtos',id);cache.produtos=await dbGetAll('produtos');renderProdutos();pushParaFirebase();msg('Produto excluído','warn');
+}
 
 function renderEstoque(){
   const total=cache.produtos.reduce((s,p)=>s+(p.custo*p.estoque),0);
@@ -753,7 +981,7 @@ async function salvarMovEstoque(){
   if(!qtd||qtd<1){msg('Quantidade inválida','err');return;}
   if(tipo==='ajuste'){const p=await dbGet('produtos',pid);const dif=qtd-p.estoque;if(dif===0){fecharModal();return;}await registrarMovEstoque(pid,dif>0?'entrada':'saida',Math.abs(dif),$('mvMotivo').value||'Ajuste','manual');}
   else{try{await registrarMovEstoque(pid,tipo,qtd,$('mvMotivo').value||'','manual');}catch(e){msg(e.message,'err');return;}}
-  fecharModal();renderProdutos();renderEstoque();msg('Estoque atualizado');
+  fecharModal();renderProdutos();renderEstoque();pushParaFirebase();msg('Estoque atualizado');
 }
 
 function renderServicos(){
@@ -772,8 +1000,8 @@ async function abrirServico(id){
      <div class="grupo"><label>Descrição</label><textarea id="sDesc" rows="2">${s.descricao||''}</textarea></div>`,
     `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarServico('${id||''}')">Salvar</button>`);
 }
-async function salvarServico(id){const nome=$('sNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('servicos',id)).codigo:await proximoCodigo('servicos','S'),nome,categoria:$('sCat').value,preco:toCent($('sPreco').value),prazo:$('sPrazo').value,garantia:$('sGarantia').value,descricao:$('sDesc').value};await dbPut('servicos',obj);cache.servicos=await dbGetAll('servicos');fecharModal();renderServicos();msg('Serviço salvo');}
-async function excluirServico(id){if(!confirmar('Excluir serviço?'))return;await dbDel('servicos',id);cache.servicos=await dbGetAll('servicos');renderServicos();msg('Serviço excluído','warn');}
+async function salvarServico(id){const nome=$('sNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('servicos',id)).codigo:await proximoCodigo('servicos','S'),nome,categoria:$('sCat').value,preco:toCent($('sPreco').value),prazo:$('sPrazo').value,garantia:$('sGarantia').value,descricao:$('sDesc').value};await dbPut('servicos',obj);cache.servicos=await dbGetAll('servicos');fecharModal();renderServicos();pushParaFirebase();msg('Serviço salvo');}
+async function excluirServico(id){if(!confirmar('Excluir serviço?'))return;await dbDel('servicos',id);cache.servicos=await dbGetAll('servicos');renderServicos();pushParaFirebase();msg('Serviço excluído','warn');}
 
 function renderFornecedores(){
   $('listaFornecedores').innerHTML=cache.fornecedores.length?`<table><tr><th>Código</th><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>Cidade</th><th>Ações</th></tr>
@@ -793,8 +1021,8 @@ async function abrirFornecedor(id){
      <div class="grupo"><label>Observações</label><textarea id="fObs" rows="2">${f.observacoes||''}</textarea></div>`,
     `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarFornecedor('${id||''}')">Salvar</button>`);
 }
-async function salvarFornecedor(id){const nome=$('fNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('fornecedores',id)).codigo:await proximoCodigo('fornecedores','F'),nome,cnpj:$('fCnpj').value,telefone:$('fTel').value,whatsapp:$('fZap').value,email:$('fEmail').value,cidade:$('fCidade').value,estado:$('fEstado').value,endereco:$('fEnd').value,observacoes:$('fObs').value};await dbPut('fornecedores',obj);cache.fornecedores=await dbGetAll('fornecedores');fecharModal();renderFornecedores();msg('Fornecedor salvo');}
-async function excluirFornecedor(id){if(!confirmar('Excluir fornecedor?'))return;await dbDel('fornecedores',id);cache.fornecedores=await dbGetAll('fornecedores');renderFornecedores();msg('Fornecedor excluído','warn');}
+async function salvarFornecedor(id){const nome=$('fNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('fornecedores',id)).codigo:await proximoCodigo('fornecedores','F'),nome,cnpj:$('fCnpj').value,telefone:$('fTel').value,whatsapp:$('fZap').value,email:$('fEmail').value,cidade:$('fCidade').value,estado:$('fEstado').value,endereco:$('fEnd').value,observacoes:$('fObs').value};await dbPut('fornecedores',obj);cache.fornecedores=await dbGetAll('fornecedores');fecharModal();renderFornecedores();pushParaFirebase();msg('Fornecedor salvo');}
+async function excluirFornecedor(id){if(!confirmar('Excluir fornecedor?'))return;await dbDel('fornecedores',id);cache.fornecedores=await dbGetAll('fornecedores');renderFornecedores();pushParaFirebase();msg('Fornecedor excluído','warn');}
 
 function renderPDV(){preencherSelectClientes();renderCarrinho();renderPagamentosPDV();renderVendas();}
 function buscarProdutoPDV(){const q=$('pdvBusca').value.trim().toLowerCase();if(!q){$('pdvResultados').innerHTML='';return;}const res=cache.produtos.filter(p=>String(p.barras||'').toLowerCase()===q||p.nome.toLowerCase().includes(q)||p.codigo.toLowerCase()===q);$('pdvResultados').innerHTML=res.length?`<table>${res.slice(0,6).map(p=>`<tr><td>${p.nome}</td><td>${fmtBRL(p.venda)}</td><td>Estoque: ${p.estoque}</td><td><button class="btn-sm btn" onclick="addCarrinho('${p.id}','produto')">+ Adicionar</button></td></tr>`).join('')}</table>`:'<p style="color:var(--txt2);font-size:12px">Nenhum produto encontrado.</p>';}
@@ -822,7 +1050,7 @@ async function finalizarVenda(){
     cache.caixa=await dbGetAll('caixa');
     gerarReciboVenda(venda);
     limparCarrinho();$('pdvAPrazo').checked=false;
-    renderVendas();renderPDV();msg('Venda finalizada: #'+venda.codigo);
+    renderVendas();renderPDV();pushParaFirebase();msg('Venda finalizada: #'+venda.codigo);
   }catch(e){msg('Erro: '+e.message,'err');}
 }
 function renderVendas(){
@@ -841,21 +1069,14 @@ async function cancelarVenda(id){
     await dbPut('vendas',v);
     if(v.pago>0)await dbPut('caixa',{id:novoId(),tipo:'saida',valor:v.pago,origem:'Estorno Venda #'+v.codigo,motivo:'Cancelamento',data:agora()});
     cache.vendas=await dbGetAll('vendas');cache.caixa=await dbGetAll('caixa');
-    renderVendas();renderProdutos();msg('Venda cancelada e estornada','warn');
+    renderVendas();renderProdutos();pushParaFirebase();msg('Venda cancelada e estornada','warn');
   }catch(e){msg('Erro: '+e.message,'err');}
 }
 
 /* ============================================================
-   GERAÇÃO DE DOCUMENTOS EM PNG — LAYOUT PROFISSIONAL v1.6
-   Formato tipo cupom fiscal estruturado:
-   - Cabeçalho azul com logo + dados da empresa
-   - Faixa de título do documento
-   - Tabela de itens com cabeçalho azul, linhas listradas
-   - Box de TOTAL grande e destacado
-   - Rodapé azul com mensagem
+   GERAÇÃO DE DOCUMENTOS EM PNG
    ============================================================ */
 let logoCache=null;
-
 function carregarLogo(){
   return new Promise(res=>{
     if(!cache.config.logo){logoCache=null;res();return;}
@@ -866,15 +1087,12 @@ function carregarLogo(){
     logoCache.src=cache.config.logo;
   });
 }
-
-/* Desenha o cabeçalho azul com logo e dados da empresa */
 function drawCabecalho(ctx, W, empresa){
   const H=110;
   const grad=ctx.createLinearGradient(0,0,W,H);
   grad.addColorStop(0,'#08306b');grad.addColorStop(1,'#1976d2');
   ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#c0c0c0';ctx.fillRect(0,H-3,W,3);
-
   let xTxt=40;
   if(logoCache && logoCache.naturalWidth>0){
     const maxL=90,maxA=80;
@@ -889,74 +1107,44 @@ function drawCabecalho(ctx, W, empresa){
   ctx.font='13px Arial';ctx.fillStyle='#dbe7f7';
   ctx.fillText(empresa.razao||'Assistência Técnica',xTxt,60);
   ctx.font='11px Arial';ctx.fillStyle='#b8cbe6';
-  const linha2=[empresa.tel?'Tel: '+empresa.tel:'',empresa.endereco?empresa.endereco:''].filter(Boolean).join('  •  ');
-  ctx.fillText(linha2,xTxt,80);
-
-  // Selo à direita
-  ctx.fillStyle='rgba(255,255,255,0.14)';
-  ctx.fillRect(W-200,18,170,74);
-  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;
-  ctx.strokeRect(W-200,18,170,74);
-  ctx.fillStyle='#ffffff';ctx.textAlign='center';
-  ctx.font='bold 13px Arial';
+  const l2=[empresa.tel?'Tel: '+empresa.tel:'',empresa.endereco?empresa.endereco:''].filter(Boolean).join('  •  ');
+  ctx.fillText(l2,xTxt,80);
+  ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(W-200,18,170,74);
+  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;ctx.strokeRect(W-200,18,170,74);
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.font='bold 13px Arial';
   ctx.fillText('SPEED TECH',W-115,38);
-  ctx.font='10px Arial';
-  ctx.fillText('ASSISTÊNCIA',W-115,56);
-  ctx.fillText('TÉCNICA',W-115,70);
-  ctx.font='9px Arial';ctx.fillStyle='#c0c0c0';
-  ctx.fillText('DESDE 2024',W-115,84);
+  ctx.font='10px Arial';ctx.fillText('ASSISTÊNCIA',W-115,56);ctx.fillText('TÉCNICA',W-115,70);
+  ctx.font='9px Arial';ctx.fillStyle='#c0c0c0';ctx.fillText('DESDE 2024',W-115,84);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
   return H;
 }
-
-/* Faixa de título do documento (barra cheia azul) */
 function drawTitulo(ctx, W, y, titulo, numero){
-  ctx.fillStyle='#0d47a1';
-  ctx.fillRect(0,y,W,48);
-  ctx.fillStyle='#ffffff';
-  ctx.textBaseline='middle';ctx.textAlign='left';
-  ctx.font='bold 18px Arial';
-  ctx.fillText(titulo,40,y+24);
-  ctx.textAlign='right';
-  ctx.font='bold 16px Arial';
-  ctx.fillText(numero,W-40,y+24);
+  ctx.fillStyle='#0d47a1';ctx.fillRect(0,y,W,48);
+  ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.font='bold 18px Arial';ctx.fillText(titulo,40,y+24);
+  ctx.textAlign='right';ctx.font='bold 16px Arial';ctx.fillText(numero,W-40,y+24);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
   return y+48;
 }
-
-/* Linha de informação no formato: LABEL (cinza) | valor (preto) */
 function drawInfo(ctx, x, y, label, valor, largura){
-  ctx.fillStyle='#888';ctx.font='bold 10px Arial';
-  ctx.fillText(label.toUpperCase(),x,y);
+  ctx.fillStyle='#888';ctx.font='bold 10px Arial';ctx.fillText(label.toUpperCase(),x,y);
   ctx.fillStyle='#1a1a1a';ctx.font='13px Arial';
   const maxL=largura||ctx.measureText(label).width+180;
   const txt=String(valor||'—');
-  // limitar se muito grande
   let cortado=txt;
-  while(ctx.measureText(cortado).width>maxL && cortado.length>3){
-    cortado=cortado.slice(0,-4)+'...';
-  }
+  while(ctx.measureText(cortado).width>maxL && cortado.length>3){cortado=cortado.slice(0,-4)+'...';}
   ctx.fillText(cortado,x,y+16);
 }
-
-/* Tabela de itens com cabeçalho azul e linhas listradas */
 function drawTabela(ctx, x, y, W, colunas, itens){
-  // Cabeçalho
-  ctx.fillStyle='#0d47a1';
-  ctx.fillRect(x,y,W-x*2,32);
-  ctx.fillStyle='#ffffff';ctx.font='bold 11px Arial';
-  ctx.textBaseline='middle';
+  ctx.fillStyle='#0d47a1';ctx.fillRect(x,y,W-x*2,32);
+  ctx.fillStyle='#ffffff';ctx.font='bold 11px Arial';ctx.textBaseline='middle';
   colunas.forEach(c=>ctx.fillText(c.titulo,x+c.x+10,y+16));
-  y+=32;
-  // Linhas
-  ctx.font='12px Arial';
+  y+=32;ctx.font='12px Arial';
   itens.forEach((item,idx)=>{
-    ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';
-    ctx.fillRect(x,y,W-x*2,30);
+    ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';ctx.fillRect(x,y,W-x*2,30);
     ctx.strokeStyle='#e0e0e0';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(x,y+30);ctx.lineTo(W-x,y+30);ctx.stroke();
-    ctx.fillStyle='#1a1a1a';
-    ctx.textBaseline='middle';
+    ctx.fillStyle='#1a1a1a';ctx.textBaseline='middle';
     colunas.forEach(c=>{
       let v=String(item[c.key]||'');
       if(c.max){while(ctx.measureText(v).width>c.max && v.length>3)v=v.slice(0,-4)+'...';}
@@ -967,148 +1155,84 @@ function drawTabela(ctx, x, y, W, colunas, itens){
   ctx.textBaseline='alphabetic';
   return y;
 }
-
-/* Box de TOTAL destacado */
 function drawTotal(ctx, W, y, label, valor){
-  ctx.fillStyle='#0d47a1';
-  ctx.fillRect(W-320,y,280,60);
+  ctx.fillStyle='#0d47a1';ctx.fillRect(W-320,y,280,60);
   ctx.fillStyle='#c0c0c0';ctx.fillRect(W-320,y,4,60);
   ctx.fillStyle='#dbe7f7';ctx.textBaseline='middle';ctx.textAlign='left';
-  ctx.font='bold 12px Arial';
-  ctx.fillText(label,W-300,y+22);
-  ctx.fillStyle='#ffffff';ctx.font='bold 24px Arial';
-  ctx.fillText(valor,W-300,y+44);
+  ctx.font='bold 12px Arial';ctx.fillText(label,W-300,y+22);
+  ctx.fillStyle='#ffffff';ctx.font='bold 24px Arial';ctx.fillText(valor,W-300,y+44);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
   return y+70;
 }
-
-/* Rodapé azul */
 function drawRodape(ctx, W, H, empresa){
   ctx.fillStyle='#08306b';ctx.fillRect(0,H-55,W,55);
   ctx.fillStyle='#c0c0c0';ctx.fillRect(0,H-57,W,2);
-  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='12px Arial';
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='12px Arial';
   ctx.fillText(empresa.rodape||'Obrigado pela preferência!',W/2,H-33);
   ctx.font='9px Arial';ctx.fillStyle='#c0c0c0';
   ctx.fillText('SPEED TECH — Emitido em '+new Date().toLocaleString('pt-BR'),W/2,H-14);
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
 }
-
-/* Constrói o PNG conforme o tipo */
 async function exportarPNG(tipo, dados, nomeArquivo){
   try{
     await carregarLogo();
     const W=820;
-    const M=40; // margem lateral
-
-    // Calcula altura conforme o tipo
+    const M=40;
     let altura=400;
-    if(tipo==='recibo')altura=Math.max(600, 420+dados.venda.itens.length*30+180);
-    else if(tipo==='orcamento')altura=Math.max(650, 520+dados.orc.itens.length*0+220);
-    else if(tipo==='os')altura=Math.max(820, 660+Math.ceil((dados.os.defeito||'').length/60)*18*2);
+    if(tipo==='recibo')altura=Math.max(600, 420+(dados.venda.itens||[]).length*30+180);
+    else if(tipo==='orcamento')altura=Math.max(650, 520+220);
+    else if(tipo==='os')altura=Math.max(820, 660+180);
     else if(tipo==='comprovante')altura=560;
-
     const canvas=document.createElement('canvas');
-    const scale=2;
-    canvas.width=W*scale;canvas.height=altura*scale;
-    const ctx=canvas.getContext('2d');
-    ctx.scale(scale,scale);
+    const scale=2;canvas.width=W*scale;canvas.height=altura*scale;
+    const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,altura);
-
-    let y=0;
-    // Cabeçalho
-    y=drawCabecalho(ctx,W,cache.config);
-
-    // Faixa de título
+    let y=drawCabecalho(ctx,W,cache.config);
     const numDoc=(dados.venda&&dados.venda.codigo)||(dados.orc&&dados.orc.codigo)||(dados.os&&dados.os.codigo)||(dados.conta&&dados.conta.codigo)||'';
     y=drawTitulo(ctx,W,y,dados.titulo||'DOCUMENTO',numDoc);
-
-    // Bloco de infos (fundo suave)
     y+=16;
     ctx.fillStyle='#f5f8fc';ctx.fillRect(0,y-8,W,altura-y-60);
     ctx.strokeStyle='#e3eaf5';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(0,y-8);ctx.lineTo(W,y-8);ctx.stroke();
-
     const colW=(W-M*2-20)/2;
-
     if(tipo==='recibo'){
       drawInfo(ctx,M,y,'Data de emissão',new Date(dados.venda.data).toLocaleString('pt-BR'),colW-20);
       drawInfo(ctx,M+colW+20,y,'Cliente',dados.cliente?dados.cliente.nome:'Não identificado',colW-20);
       y+=50;
-      drawInfo(ctx,M,y,'Status da venda',dados.venda.status||'—',colW-20);
+      drawInfo(ctx,M,y,'Status',dados.venda.status||'—',colW-20);
       drawInfo(ctx,M+colW+20,y,'Pago / Total',fmtBRL(dados.venda.pago)+' / '+fmtBRL(dados.venda.total),colW-20);
       y+=50;
-
-      // Tabela de itens
-      const itens=dados.venda.itens.map(i=>({desc:i.nome,qtd:i.qtd,unit:fmtBRL(i.preco),sub:fmtBRL(i.preco*i.qtd)}));
-      y=drawTabela(ctx,M,y,W,[
-        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},
-        {titulo:'QTD',key:'qtd',x:W-M*2-260,max:50},
-        {titulo:'V. UNIT.',key:'unit',x:W-M*2-190,max:80},
-        {titulo:'SUBTOTAL',key:'sub',x:W-M*2-100,max:100}
-      ],itens);
+      const itens=(dados.venda.itens||[]).map(i=>({desc:i.nome,qtd:i.qtd,unit:fmtBRL(i.preco),sub:fmtBRL(i.preco*i.qtd)}));
+      y=drawTabela(ctx,M,y,W,[{titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},{titulo:'QTD',key:'qtd',x:W-M*2-260,max:50},{titulo:'V. UNIT.',key:'unit',x:W-M*2-190,max:80},{titulo:'SUBTOTAL',key:'sub',x:W-M*2-100,max:100}],itens);
       y+=20;
-
-      // Pagamentos
-      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
-      ctx.fillText('FORMAS DE PAGAMENTO',M,y+10);y+=24;
-      ctx.font='12px Arial';ctx.fillStyle='#333';
-      dados.venda.pagamentos.forEach(p=>{
-        ctx.fillStyle='#555';ctx.font='11px Arial';
-        ctx.fillText(p.forma,M,y);
-        ctx.fillStyle='#1a1a1a';ctx.font='bold 12px Arial';
-        ctx.textAlign='right';ctx.fillText(fmtBRL(p.valor),W-M,y);ctx.textAlign='left';
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';ctx.fillText('FORMAS DE PAGAMENTO',M,y+10);y+=24;
+      (dados.venda.pagamentos||[]).forEach(p=>{
+        ctx.fillStyle='#555';ctx.font='11px Arial';ctx.fillText(p.forma,M,y);
+        ctx.fillStyle='#1a1a1a';ctx.font='bold 12px Arial';ctx.textAlign='right';ctx.fillText(fmtBRL(p.valor),W-M,y);ctx.textAlign='left';
         y+=20;
       });
       y+=10;
-
-      // Total
       y=drawTotal(ctx,W,y,'VALOR TOTAL',fmtBRL(dados.venda.total));
-    }
-
-    else if(tipo==='orcamento'){
+    } else if(tipo==='orcamento'){
       drawInfo(ctx,M,y,'Cliente',dados.cliente?dados.cliente.nome:'—',colW-20);
       drawInfo(ctx,M+colW+20,y,'Data / Validade',new Date(dados.orc.data).toLocaleDateString('pt-BR')+' / '+(dados.orc.validade?new Date(dados.orc.validade+'T00:00:00').toLocaleDateString('pt-BR'):'—'),colW-20);
       y+=50;
       drawInfo(ctx,M,y,'Status',dados.orc.status||'—',colW-20);
       drawInfo(ctx,M+colW+20,y,'Convertido',dados.orc.convertido?'Sim':'Não',colW-20);
       y+=50;
-
-      // Itens / descrição
-      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
-      ctx.fillText('DESCRIÇÃO DOS ITENS / SERVIÇOS',M,y+10);
-      y+=24;
-      ctx.fillStyle='#ffffff';ctx.fillRect(M,y,W-M*2,0);
-      ctx.strokeStyle='#e0e0e0';ctx.lineWidth=1;
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';ctx.fillText('DESCRIÇÃO DOS ITENS / SERVIÇOS',M,y+10);y+=24;
       const itensOrc=String(dados.orc.itens||'').split('\n').filter(l=>l.trim());
       itensOrc.forEach((linha,idx)=>{
-        ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';
-        ctx.fillRect(M,y,W-M*2,30);
+        ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';ctx.fillRect(M,y,W-M*2,30);
         ctx.fillStyle='#1a1a1a';ctx.font='12px Arial';
-        // quebra
-        let texto=linha;
-        while(ctx.measureText(texto).width>W-M*2-30 && texto.length>3){
-          texto=texto.slice(0,-4)+'...';
-        }
-        ctx.textBaseline='middle';
-        ctx.fillText(texto,M+10,y+15);
-        ctx.textBaseline='alphabetic';
+        let texto=linha;while(ctx.measureText(texto).width>W-M*2-30 && texto.length>3){texto=texto.slice(0,-4)+'...';}
+        ctx.textBaseline='middle';ctx.fillText(texto,M+10,y+15);ctx.textBaseline='alphabetic';
         y+=30;
       });
       y+=20;
-
-      // Total
       y=drawTotal(ctx,W,y,'VALOR TOTAL DO ORÇAMENTO',fmtBRL(dados.orc.total));
-
-      if(dados.orc.observacoes){
-        y+=6;
-        ctx.fillStyle='#555';ctx.font='11px Arial';
-        ctx.fillText('Observações: '+dados.orc.observacoes,M,y);
-        y+=20;
-      }
-    }
-
-    else if(tipo==='os'){
+      if(dados.orc.observacoes){y+=6;ctx.fillStyle='#555';ctx.font='11px Arial';ctx.fillText('Observações: '+dados.orc.observacoes,M,y);y+=20;}
+    } else if(tipo==='os'){
       drawInfo(ctx,M,y,'OS',dados.os.codigo,colW-20);
       drawInfo(ctx,M+colW+20,y,'Status',dados.os.status||'—',colW-20);
       y+=50;
@@ -1120,73 +1244,38 @@ async function exportarPNG(tipo, dados, nomeArquivo){
       y+=50;
       drawInfo(ctx,M,y,'Acessórios',dados.os.acessorios||'—',W-M*2);
       y+=50;
-      // Defeito relatado
-      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
-      ctx.fillText('DEFEITO RELATADO',M,y);
-      y+=18;
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';ctx.fillText('DEFEITO RELATADO',M,y);y+=18;
       ctx.fillStyle='#333';ctx.font='12px Arial';
-      const palavras=String(dados.os.defeito||'').split(' ');
-      let linha='';
-      palavras.forEach(p=>{
-        const teste=linha?linha+' '+p:p;
-        if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(linha,M,y);y+=18;linha=p;}else linha=teste;
-      });
-      if(linha){ctx.fillText(linha,M,y);y+=18;}
+      const pal=String(dados.os.defeito||'').split(' ');let ln='';
+      pal.forEach(p=>{const t=ln?ln+' '+p:p;if(ctx.measureText(t).width>W-M*2-10){ctx.fillText(ln,M,y);y+=18;ln=p;}else ln=t;});
+      if(ln){ctx.fillText(ln,M,y);y+=18;}
       y+=10;
-      // Diagnóstico
       if(dados.os.diagnostico){
-        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
-        ctx.fillText('DIAGNÓSTICO TÉCNICO',M,y);y+=18;
+        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';ctx.fillText('DIAGNÓSTICO TÉCNICO',M,y);y+=18;
         ctx.fillStyle='#333';ctx.font='12px Arial';
-        const pal2=String(dados.os.diagnostico||'').split(' ');
-        let l2='';
-        pal2.forEach(p=>{
-          const teste=l2?l2+' '+p:p;
-          if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(l2,M,y);y+=18;l2=p;}else l2=teste;
-        });
+        const p2=String(dados.os.diagnostico||'').split(' ');let l2='';
+        p2.forEach(p=>{const t=l2?l2+' '+p:p;if(ctx.measureText(t).width>W-M*2-10){ctx.fillText(l2,M,y);y+=18;l2=p;}else l2=t;});
         if(l2){ctx.fillText(l2,M,y);y+=18;}
         y+=10;
       }
-      // Tabela valores
-      const linhasValores=[
-        {desc:'Serviços',unit:'',sub:fmtBRL(dados.os.valorServico||0)},
-        {desc:'Peças',unit:'',sub:fmtBRL(dados.os.valorPecas||0)},
-        {desc:'Desconto',unit:'',sub:'- '+fmtBRL(dados.os.desconto||0)},
-        {desc:'Entrada',unit:'',sub:fmtBRL(dados.os.entrada||0)},
-        {desc:'Saldo',unit:'',sub:fmtBRL((dados.os.total||0)-(dados.os.entrada||0))}
-      ];
-      y=drawTabela(ctx,M,y,W,[
-        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},
-        {titulo:'',key:'unit',x:W-M*2-160,max:50},
-        {titulo:'VALOR',key:'sub',x:W-M*2-110,max:110}
-      ],linhasValores);
+      const lv=[{desc:'Serviços',sub:fmtBRL(dados.os.valorServico||0)},{desc:'Peças',sub:fmtBRL(dados.os.valorPecas||0)},{desc:'Desconto',sub:'- '+fmtBRL(dados.os.desconto||0)},{desc:'Entrada',sub:fmtBRL(dados.os.entrada||0)},{desc:'Saldo',sub:fmtBRL((dados.os.total||0)-(dados.os.entrada||0))}];
+      y=drawTabela(ctx,M,y,W,[{titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},{titulo:'',key:'unit',x:W-M*2-160,max:50},{titulo:'VALOR',key:'sub',x:W-M*2-110,max:110}],lv);
       y+=20;
       y=drawTotal(ctx,W,y,'VALOR TOTAL',fmtBRL(dados.os.total||0));
-      // Prazo / Garantia
       drawInfo(ctx,M,y,'Prazo estimado',dados.os.prazo||'—',colW-20);
       drawInfo(ctx,M+colW+20,y,'Garantia contratual',dados.os.garantia||'—',colW-20);
       y+=50;
       if(dados.os.observacoes){
-        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
-        ctx.fillText('OBSERVAÇÕES',M,y);y+=18;
+        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';ctx.fillText('OBSERVAÇÕES',M,y);y+=18;
         ctx.fillStyle='#333';ctx.font='12px Arial';
-        const pal3=String(dados.os.observacoes||'').split(' ');
-        let l3='';
-        pal3.forEach(p=>{
-          const teste=l3?l3+' '+p:p;
-          if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(l3,M,y);y+=18;l3=p;}else l3=teste;
-        });
+        const p3=String(dados.os.observacoes||'').split(' ');let l3='';
+        p3.forEach(p=>{const t=l3?l3+' '+p:p;if(ctx.measureText(t).width>W-M*2-10){ctx.fillText(l3,M,y);y+=18;l3=p;}else l3=t;});
         if(l3){ctx.fillText(l3,M,y);y+=18;}
       }
-      // Assinatura
-      y+=26;
-      ctx.strokeStyle='#333';ctx.lineWidth=1;
+      y+=26;ctx.strokeStyle='#333';ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(M+240,y);ctx.stroke();
-      ctx.fillStyle='#555';ctx.font='10px Arial';
-      ctx.fillText('Assinatura do cliente',M,y+14);
-    }
-
-    else if(tipo==='comprovante'){
+      ctx.fillStyle='#555';ctx.font='10px Arial';ctx.fillText('Assinatura do cliente',M,y+14);
+    } else if(tipo==='comprovante'){
       drawInfo(ctx,M,y,'Documento',dados.conta.codigo,colW-20);
       drawInfo(ctx,M+colW+20,y,'Status',dados.conta.status,colW-20);
       y+=50;
@@ -1197,25 +1286,12 @@ async function exportarPNG(tipo, dados, nomeArquivo){
       drawInfo(ctx,M,y,'Vencimento',dados.conta.vencimento?new Date(dados.conta.vencimento+'T00:00:00').toLocaleDateString('pt-BR'):'—',colW-20);
       drawInfo(ctx,M+colW+20,y,'Pago',fmtBRL(dados.conta.pago||0),colW-20);
       y+=50;
-
-      // Tabela de valores
-      const vals=[
-        {desc:'Valor original',sub:fmtBRL(dados.conta.valorOriginal)},
-        {desc:'Valor pago',sub:fmtBRL(dados.conta.pago||0)},
-        {desc:'Saldo devedor',sub:fmtBRL(dados.conta.valorOriginal-(dados.conta.pago||0))}
-      ];
-      y=drawTabela(ctx,M,y,W,[
-        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:400},
-        {titulo:'VALOR',key:'sub',x:W-M*2-150,max:150}
-      ],vals);
+      const vals=[{desc:'Valor original',sub:fmtBRL(dados.conta.valorOriginal)},{desc:'Valor pago',sub:fmtBRL(dados.conta.pago||0)},{desc:'Saldo devedor',sub:fmtBRL(dados.conta.valorOriginal-(dados.conta.pago||0))}];
+      y=drawTabela(ctx,M,y,W,[{titulo:'DESCRIÇÃO',key:'desc',x:0,max:400},{titulo:'VALOR',key:'sub',x:W-M*2-150,max:150}],vals);
       y+=20;
       y=drawTotal(ctx,W,y,'SALDO',fmtBRL(dados.conta.valorOriginal-(dados.conta.pago||0)));
     }
-
-    // Rodapé
     drawRodape(ctx,W,altura,cache.config);
-
-    // Download
     canvas.toBlob(b=>{
       if(!b){msg('Falha ao gerar PNG','err');return;}
       const url=URL.createObjectURL(b);
@@ -1225,12 +1301,8 @@ async function exportarPNG(tipo, dados, nomeArquivo){
       setTimeout(()=>URL.revokeObjectURL(url),2000);
       msg('✅ PNG baixado: '+nomeArquivo+'.png','ok');
     },'image/png');
-  }catch(e){
-    console.error(e);
-    msg('Erro ao gerar PNG: '+e.message,'err');
-  }
+  }catch(e){console.error(e);msg('Erro ao gerar PNG: '+e.message,'err');}
 }
-
 function imprimirDoc(id){
   const w=window.open('','_blank');
   if(!w){msg('Bloqueador de pop-up impediu a impressão','err');return;}
@@ -1243,47 +1315,38 @@ function botoesDoc(tipo,dados,nomeArquivo,msgWhats,tel){
   const t=(tel||'').replace(/\D/g,'');
   const msgEnc=encodeURIComponent(msgWhats);
   const dadosJson=encodeURIComponent(JSON.stringify({tipo,dados,nomeArquivo}));
-  return `
-    <button class="btn-sec" onclick="fecharModal()">Fechar</button>
+  return `<button class="btn-sec" onclick="fecharModal()">Fechar</button>
     <button class="btn" onclick="executarPNG('${dadosJson}')">🖼️ Baixar PNG</button>
     <button class="btn" onclick="imprimirDoc('docPrint')">🖨️ Imprimir / PDF</button>
     <button class="btn-ok" onclick="enviarWhats('${msgEnc}','${t}')">💬 WhatsApp</button>`;
 }
 async function executarPNG(dadosJson){
-  try{
-    const {tipo,dados,nomeArquivo}=JSON.parse(decodeURIComponent(dadosJson));
-    await exportarPNG(tipo,dados,nomeArquivo);
-  }catch(e){msg('Erro: '+e.message,'err');}
+  try{const {tipo,dados,nomeArquivo}=JSON.parse(decodeURIComponent(dadosJson));await exportarPNG(tipo,dados,nomeArquivo);}
+  catch(e){msg('Erro: '+e.message,'err');}
 }
 function enviarWhats(msgEnc,tel){
-  let txt=msgEnc;
-  try{txt=decodeURIComponent(msgEnc);}catch(e){}
+  let txt=msgEnc;try{txt=decodeURIComponent(msgEnc);}catch(e){}
   const t=(tel||'').replace(/\D/g,'');
-  const url=`https://wa.me/${t?('55'+t):''}?text=${encodeURIComponent(txt)}`;
-  window.open(url,'_blank');
+  window.open(`https://wa.me/${t?('55'+t):''}?text=${encodeURIComponent(txt)}`,'_blank');
   msg('WhatsApp aberto. Confirme o envio no aplicativo.','warn');
 }
 
 function gerarReciboVenda(v){
   const cl=cache.clientes.find(c=>c.id===v.clienteId);
-  const docHtml=`<div class="doc" id="docPrint">
-    <div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
-      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.razao||'Assistência Técnica'}</small><br>
-      <small>${cache.config.tel||''} ${cache.config.endereco?'• '+cache.config.endereco:''}</small></div></div>
-    <h3 style="text-align:center;margin:10px 0">RECIBO DE VENDA #${v.codigo}</h3>
-    <p><b>Data:</b> ${new Date(v.data).toLocaleString('pt-BR')}</p>
-    <p><b>Cliente:</b> ${cl?cl.nome:'Não identificado'}</p>
-    <table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>
-    ${v.itens.map(i=>`<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${fmtBRL(i.preco)}</td><td>${fmtBRL(i.preco*i.qtd)}</td></tr>`).join('')}
-    </table>
-    <p style="text-align:right;margin-top:8px">Subtotal: ${fmtBRL(v.subtotal)} | Desconto: ${fmtBRL(v.desconto)} | <b>Total: ${fmtBRL(v.total)}</b></p>
-    <p><b>Pagamentos:</b> ${v.pagamentos.map(p=>`${p.forma}: ${fmtBRL(p.valor)}`).join(' • ')}</p>
-    <p style="text-align:center;margin-top:20px;font-size:10px">${cache.config.rodape||''}</p>
-  </div>`;
-  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Recibo de Venda #${v.codigo}\nData: ${new Date(v.data).toLocaleString('pt-BR')}\nCliente: ${cl?cl.nome:'Não identificado'}\nTotal: ${fmtBRL(v.total)}\nPago: ${fmtBRL(v.pago)}\n\nObrigado pela preferência!`;
+  const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.razao||'Assistência Técnica'}</small><br><small>${cache.config.tel||''} ${cache.config.endereco?'• '+cache.config.endereco:''}</small></div></div>
+      <h3 style="text-align:center;margin:10px 0">RECIBO DE VENDA #${v.codigo}</h3>
+      <p><b>Data:</b> ${new Date(v.data).toLocaleString('pt-BR')}</p>
+      <p><b>Cliente:</b> ${cl?cl.nome:'Não identificado'}</p>
+      <table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>
+      ${v.itens.map(i=>`<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${fmtBRL(i.preco)}</td><td>${fmtBRL(i.preco*i.qtd)}</td></tr>`).join('')}
+      </table>
+      <p style="text-align:right;margin-top:8px">Subtotal: ${fmtBRL(v.subtotal)} | Desconto: ${fmtBRL(v.desconto)} | <b>Total: ${fmtBRL(v.total)}</b></p>
+      <p><b>Pagamentos:</b> ${v.pagamentos.map(p=>`${p.forma}: ${fmtBRL(p.valor)}`).join(' • ')}</p>
+      <p style="text-align:center;margin-top:20px;font-size:10px">${cache.config.rodape||''}</p></div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Recibo #${v.codigo}\nTotal: ${fmtBRL(v.total)}\nPago: ${fmtBRL(v.pago)}\n\nObrigado!`;
   const dados={venda:v,cliente:cl,titulo:'RECIBO DE VENDA'};
-  abrirModal('Recibo de venda',docHtml,
-    botoesDoc('recibo',dados,'recibo_venda_'+v.codigo,msgWhats,cl?cl.telefone:''));
+  abrirModal('Recibo de venda',docHtml,botoesDoc('recibo',dados,'recibo_venda_'+v.codigo,msgWhats,cl?cl.telefone:''));
 }
 
 function renderOrcamentos(){
@@ -1297,23 +1360,22 @@ function renderOrcamentos(){
     <button class="btn-sm btn-err" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`;}).join('')}</table>`
     :'<p style="color:var(--txt2)">Sem orçamentos.</p>';
 }
-function abrirOrcamento(id){
+function abrirOrcamento(){
   abrirModal('Novo orçamento',
     `<div class="grupo"><label>Cliente</label><select id="orcCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}</select></div>
-     <div class="grupo"><label>Descrição dos itens/serviços</label><textarea id="orcItens" rows="3" placeholder="Descreva produtos e serviços"></textarea></div>
+     <div class="grupo"><label>Descrição dos itens/serviços</label><textarea id="orcItens" rows="3"></textarea></div>
      <div class="row"><div class="grupo"><label>Valor total (R$)</label><input type="number" step="0.01" id="orcValor"></div>
      <div class="grupo"><label>Validade</label><input type="date" id="orcValidade"></div>
      <div class="grupo"><label>Status</label><select id="orcStatus"><option>Em elaboração</option><option>Enviado</option><option>Aguardando aprovação</option><option>Aprovado</option><option>Rejeitado</option><option>Cancelado</option></select></div></div>
      <div class="grupo"><label>Observações</label><textarea id="orcObs" rows="2"></textarea></div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
-     <button class="btn" onclick="salvarOrcamento()">Salvar</button>`);
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarOrcamento()">Salvar</button>`);
 }
 async function salvarOrcamento(){
   const valor=toCent($('orcValor').value);
   if(!valor){msg('Informe o valor','err');return;}
   const obj={id:novoId(),codigo:await proximoCodigo('orcamentos','ORC'),clienteId:$('orcCliente').value||null,itens:$('orcItens').value,total:valor,validade:$('orcValidade').value,status:$('orcStatus').value,observacoes:$('orcObs').value,data:agora(),convertido:false};
   await dbPut('orcamentos',obj);cache.orcamentos=await dbGetAll('orcamentos');
-  fecharModal();renderOrcamentos();msg('Orçamento salvo');
+  fecharModal();renderOrcamentos();pushParaFirebase();msg('Orçamento salvo');
 }
 function verDocOrcamento(id){
   const o=cache.orcamentos.find(x=>x.id===id);const cl=cache.clientes.find(c=>c.id===o.clienteId);
@@ -1325,27 +1387,25 @@ function verDocOrcamento(id){
       <p style="font-size:16px;text-align:right"><b>Total: ${fmtBRL(o.total)}</b></p>
       <p style="font-size:11px">${o.observacoes||''}</p>
       <p style="text-align:center;font-size:10px;margin-top:20px">${cache.config.rodape||''}</p></div>`;
-  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Orçamento #${o.codigo}\nData: ${new Date(o.data).toLocaleDateString('pt-BR')}\nValidade: ${o.validade||'—'}\nItens: ${(o.itens||'').replace(/\n/g,' | ')}\nTotal: ${fmtBRL(o.total)}\n\nAguardo seu retorno.`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Orçamento #${o.codigo}\nTotal: ${fmtBRL(o.total)}`;
   const dados={orc:o,cliente:cl,titulo:'ORÇAMENTO'};
-  abrirModal('Orçamento #'+o.codigo,docHtml,
-    botoesDoc('orcamento',dados,'orcamento_'+o.codigo,msgWhats,cl?cl.telefone:''));
+  abrirModal('Orçamento #'+o.codigo,docHtml,botoesDoc('orcamento',dados,'orcamento_'+o.codigo,msgWhats,cl?cl.telefone:''));
 }
 async function converterOrcamento(id,tipo){
   const o=await dbGet('orcamentos',id);
   if(o.convertido){msg('Orçamento já convertido','warn');return;}
   if(tipo==='os'){
-    const os={id:novoId(),codigo:await proximoCodigo('os','OS'),clienteId:o.clienteId,equipamento:'',marca:'',modelo:'',defeito:o.itens,diagnostico:'',status:'Aguardando avaliação',valorServico:o.total,valorPecas:0,desconto:0,total:o.total,entrada:0,prazo:'',garantia:'',data:agora(),historico:[]};
-    await dbPut('os',os);cache.os=await dbGetAll('os');
+    await dbPut('os',{id:novoId(),codigo:await proximoCodigo('os','OS'),clienteId:o.clienteId,equipamento:'',marca:'',modelo:'',defeito:o.itens,diagnostico:'',status:'Aguardando avaliação',valorServico:o.total,valorPecas:0,desconto:0,total:o.total,entrada:0,prazo:'',garantia:'',data:agora(),historico:[]});
+    cache.os=await dbGetAll('os');
   }else{
-    const venda={id:novoId(),codigo:await proximoCodigo('vendas','V'),clienteId:o.clienteId,itens:[{tipo:'servico',nome:'Orçamento #'+o.codigo,preco:o.total,qtd:1}],subtotal:o.total,desconto:0,acrescimo:0,total:o.total,pagamentos:[],pago:0,aPrazo:true,status:'Pendente',data:agora(),cancelada:false};
-    await dbPut('vendas',venda);cache.vendas=await dbGetAll('vendas');
+    await dbPut('vendas',{id:novoId(),codigo:await proximoCodigo('vendas','V'),clienteId:o.clienteId,itens:[{tipo:'servico',nome:'Orçamento #'+o.codigo,preco:o.total,qtd:1}],subtotal:o.total,desconto:0,acrescimo:0,total:o.total,pagamentos:[],pago:0,aPrazo:true,status:'Pendente',data:agora(),cancelada:false});
     await dbPut('receber',{id:novoId(),codigo:await proximoCodigo('receber','CR'),clienteId:o.clienteId,descricao:'Orçamento #'+o.codigo,valorOriginal:o.total,pago:0,dataLancamento:hoje(),vencimento:hoje(),status:'Pendente',origem:'orcamento'});
-    cache.receber=await dbGetAll('receber');
+    cache.vendas=await dbGetAll('vendas');cache.receber=await dbGetAll('receber');
   }
   o.convertido=true;o.status='Aprovado';await dbPut('orcamentos',o);cache.orcamentos=await dbGetAll('orcamentos');
-  renderOrcamentos();msg('Orçamento convertido em '+tipo.toUpperCase());
+  renderOrcamentos();pushParaFirebase();msg('Orçamento convertido em '+tipo.toUpperCase());
 }
-async function excluirOrcamento(id){if(!confirmar('Excluir orçamento?'))return;await dbDel('orcamentos',id);cache.orcamentos=await dbGetAll('orcamentos');renderOrcamentos();msg('Excluído','warn');}
+async function excluirOrcamento(id){if(!confirmar('Excluir orçamento?'))return;await dbDel('orcamentos',id);cache.orcamentos=await dbGetAll('orcamentos');renderOrcamentos();pushParaFirebase();msg('Excluído','warn');}
 
 function renderOS(){
   $('listaOS').innerHTML=cache.os.length?`<table><tr><th>OS</th><th>Cliente</th><th>Equipamento</th><th>Defeito</th><th>Status</th><th>Total</th><th>Ações</th></tr>
@@ -1363,112 +1423,80 @@ function abrirOS(id){
   abrirModal(id?'Editar OS #'+o.codigo:'Nova Ordem de Serviço',
     `<div class="row"><div class="grupo"><label>Cliente*</label><select id="osCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}" ${o.clienteId===c.id?'selected':''}>${c.nome}</option>`).join('')}</select></div>
      <div class="grupo"><label>Status</label><select id="osStatus">${['Aguardando avaliação','Em diagnóstico','Aguardando aprovação','Aguardando peça','Em manutenção','Pronto para retirada','Entregue','Cancelado'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
-     <div class="row"><div class="grupo"><label>Tipo de equipamento</label><select id="osTipo"><option ${o.equipamento==='Celular'?'selected':''}>Celular</option><option ${o.equipamento==='Computador'?'selected':''}>Computador</option></select></div>
+     <div class="row"><div class="grupo"><label>Tipo</label><select id="osTipo"><option ${o.equipamento==='Celular'?'selected':''}>Celular</option><option ${o.equipamento==='Computador'?'selected':''}>Computador</option></select></div>
      <div class="grupo"><label>Marca</label><input id="osMarca" value="${o.marca||''}"></div>
      <div class="grupo"><label>Modelo</label><input id="osModelo" value="${o.modelo||''}"></div></div>
-     <div class="row"><div class="grupo"><label>Nº de série / IMEI</label><input id="osSerie" value="${o.serie||''}"></div>
-     <div class="grupo"><label>Acessórios recebidos</label><input id="osAcess" value="${o.acessorios||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Nº série / IMEI</label><input id="osSerie" value="${o.serie||''}"></div>
+     <div class="grupo"><label>Acessórios</label><input id="osAcess" value="${o.acessorios||''}"></div></div>
      <div class="grupo"><label>Defeito relatado*</label><textarea id="osDefeito" rows="2">${o.defeito||''}</textarea></div>
      <div class="grupo"><label>Diagnóstico técnico</label><textarea id="osDiag" rows="2">${o.diagnostico||''}</textarea></div>
-     <div class="row"><div class="grupo"><label>Valor serviços (R$)</label><input type="number" step="0.01" id="osVserv" value="${o.valorServico?fromCent(o.valorServico):''}"></div>
-     <div class="grupo"><label>Valor peças (R$)</label><input type="number" step="0.01" id="osVpec" value="${o.valorPecas?fromCent(o.valorPecas):''}"></div>
-     <div class="grupo"><label>Desconto (R$)</label><input type="number" step="0.01" id="osDesc" value="${o.desconto?fromCent(o.desconto):''}"></div>
-     <div class="grupo"><label>Entrada (R$)</label><input type="number" step="0.01" id="osEntrada" value="${o.entrada?fromCent(o.entrada):''}"></div></div>
-     <div class="row"><div class="grupo"><label>Prazo estimado</label><input id="osPrazo" value="${o.prazo||''}"></div>
-     <div class="grupo"><label>Garantia contratual</label><input id="osGarantia" value="${o.garantia||''}"></div></div>
-     <div class="grupo"><label>Observações ao cliente</label><textarea id="osObs" rows="2">${o.observacoes||''}</textarea></div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
-     <button class="btn" onclick="salvarOS('${id||''}')">Salvar</button>`);
+     <div class="row"><div class="grupo"><label>Valor serviços</label><input type="number" step="0.01" id="osVserv" value="${o.valorServico?fromCent(o.valorServico):''}"></div>
+     <div class="grupo"><label>Valor peças</label><input type="number" step="0.01" id="osVpec" value="${o.valorPecas?fromCent(o.valorPecas):''}"></div>
+     <div class="grupo"><label>Desconto</label><input type="number" step="0.01" id="osDesc" value="${o.desconto?fromCent(o.desconto):''}"></div>
+     <div class="grupo"><label>Entrada</label><input type="number" step="0.01" id="osEntrada" value="${o.entrada?fromCent(o.entrada):''}"></div></div>
+     <div class="row"><div class="grupo"><label>Prazo</label><input id="osPrazo" value="${o.prazo||''}"></div>
+     <div class="grupo"><label>Garantia</label><input id="osGarantia" value="${o.garantia||''}"></div></div>
+     <div class="grupo"><label>Observações</label><textarea id="osObs" rows="2">${o.observacoes||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarOS('${id||''}')">Salvar</button>`);
 }
 async function salvarOS(id){
   if(!$('osCliente').value){msg('Selecione o cliente','err');return;}
-  if(!$('osDefeito').value.trim()){msg('Informe o defeito relatado','err');return;}
+  if(!$('osDefeito').value.trim()){msg('Informe o defeito','err');return;}
   const vs=toCent($('osVserv').value),vp=toCent($('osVpec').value),d=toCent($('osDesc').value);
-  const total=Math.max(0,vs+vp-d);
-  const obj={id:id||novoId(),codigo:id?(cache.os.find(x=>x.id===id)).codigo:await proximoCodigo('os','OS'),clienteId:$('osCliente').value,status:$('osStatus').value,equipamento:$('osTipo').value,marca:$('osMarca').value,modelo:$('osModelo').value,serie:$('osSerie').value,acessorios:$('osAcess').value,defeito:$('osDefeito').value,diagnostico:$('osDiag').value,valorServico:vs,valorPecas:vp,desconto:d,total,entrada:toCent($('osEntrada').value),prazo:$('osPrazo').value,garantia:$('osGarantia').value,observacoes:$('osObs').value,data:id?(cache.os.find(x=>x.id===id)).data:agora()};
+  const obj={id:id||novoId(),codigo:id?(cache.os.find(x=>x.id===id)).codigo:await proximoCodigo('os','OS'),clienteId:$('osCliente').value,status:$('osStatus').value,equipamento:$('osTipo').value,marca:$('osMarca').value,modelo:$('osModelo').value,serie:$('osSerie').value,acessorios:$('osAcess').value,defeito:$('osDefeito').value,diagnostico:$('osDiag').value,valorServico:vs,valorPecas:vp,desconto:d,total:Math.max(0,vs+vp-d),entrada:toCent($('osEntrada').value),prazo:$('osPrazo').value,garantia:$('osGarantia').value,observacoes:$('osObs').value,data:id?(cache.os.find(x=>x.id===id)).data:agora()};
   await dbPut('os',obj);cache.os=await dbGetAll('os');
-  fecharModal();renderOS();msg('OS salva');
+  fecharModal();renderOS();pushParaFirebase();msg('OS salva');
 }
-async function excluirOS(id){if(!confirmar('Excluir OS? Pagamentos já realizados não serão apagados.'))return;await dbDel('os',id);cache.os=await dbGetAll('os');renderOS();msg('OS excluída','warn');}
+async function excluirOS(id){if(!confirmar('Excluir OS?'))return;await dbDel('os',id);cache.os=await dbGetAll('os');renderOS();pushParaFirebase();msg('OS excluída','warn');}
 function verDocOS(id){
   const o=cache.os.find(x=>x.id===id);const cl=cache.clientes.find(c=>c.id===o.clienteId);
   const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
-      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.razao||''}</small><br><small>${cache.config.tel||''} ${cache.config.endereco?'• '+cache.config.endereco:''}</small></div></div>
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.tel||''}</small></div></div>
       <h3 style="text-align:center">ORDEM DE SERVIÇO #${o.codigo}</h3>
       <p><b>Cliente:</b> ${cl?cl.nome:'—'} | <b>Tel:</b> ${cl?cl.telefone||'':''}</p>
-      <p><b>Equipamento:</b> ${o.equipamento||''} ${o.marca||''} ${o.modelo||''} | <b>Série/IMEI:</b> ${o.serie||'—'}</p>
-      <p><b>Acessórios:</b> ${o.acessorios||'—'}</p>
-      <p><b>Defeito relatado:</b> ${o.defeito||''}</p>
-      <p><b>Serviço/Diagnóstico:</b> ${o.diagnostico||''}</p>
+      <p><b>Equipamento:</b> ${o.equipamento||''} ${o.marca||''} ${o.modelo||''}</p>
+      <p><b>Defeito:</b> ${o.defeito||''}</p>
       <table><tr><th>Descrição</th><th>Valor</th></tr>
       <tr><td>Serviços</td><td>${fmtBRL(o.valorServico||0)}</td></tr>
       <tr><td>Peças</td><td>${fmtBRL(o.valorPecas||0)}</td></tr>
       <tr><td>Desconto</td><td>- ${fmtBRL(o.desconto||0)}</td></tr>
-      <tr><th>Total</th><th>${fmtBRL(o.total||0)}</th></tr>
-      <tr><td>Entrada</td><td>${fmtBRL(o.entrada||0)}</td></tr>
-      <tr><td>Saldo</td><td>${fmtBRL((o.total||0)-(o.entrada||0))}</td></tr></table>
-      <p><b>Prazo:</b> ${o.prazo||'—'} | <b>Garantia:</b> ${o.garantia||'—'}</p>
+      <tr><th>Total</th><th>${fmtBRL(o.total||0)}</th></tr></table>
       <p><b>Status:</b> ${o.status}</p>
-      <p style="font-size:10px;margin-top:8px">${o.observacoes||''}</p>
-      <div class="assin">Assinatura do cliente</div>
-      <p style="text-align:center;font-size:9px;margin-top:14px">${cache.config.rodape||''}</p></div>`;
-  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — OS #${o.codigo}\nCliente: ${cl?cl.nome:'—'}\nEquipamento: ${o.equipamento||''} ${o.marca||''} ${o.modelo||''}\nDefeito: ${o.defeito||''}\nStatus: ${o.status}\nTotal: ${fmtBRL(o.total||0)}\nEntrada: ${fmtBRL(o.entrada||0)}\nSaldo: ${fmtBRL((o.total||0)-(o.entrada||0))}`;
+      <div class="assin">Assinatura do cliente</div></div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — OS #${o.codigo}\nTotal: ${fmtBRL(o.total||0)}`;
   const dados={os:o,cliente:cl,titulo:'ORDEM DE SERVIÇO'};
-  abrirModal('OS #'+o.codigo+' — Via do cliente',docHtml,
-    botoesDoc('os',dados,'os_'+o.codigo,msgWhats,cl?cl.telefone:''));
+  abrirModal('OS #'+o.codigo+' — Via do cliente',docHtml,botoesDoc('os',dados,'os_'+o.codigo,msgWhats,cl?cl.telefone:''));
 }
 
-let padraoEstado={seq:[],desenhando:false};
+let padraoEstado={seq:[]};
 async function abrirFichaInterna(osId){
-  if(!adminLiberado){abrirLoginAdmin();msg('Faça login de administrador para acessar a ficha técnica interna','warn');return;}
+  if(!adminLiberado){abrirLoginAdmin();msg('Faça login admin','warn');return;}
   const f=await dbGet('fichas',osId)||{id:osId,fotos:[],defeitos:{},obsTecnica:'',tipoBloqueio:'',acessoAutorizado:false,padraoSeq:[]};
-  padraoEstado={seq:(f.padraoSeq||[]).slice(),desenhando:false};
+  padraoEstado={seq:(f.padraoSeq||[]).slice()};
   const defeitos=['Riscos','Trincas','Manchas','Tela quebrada','Tela descolada','Carcaça danificada','Oxidação aparente','Botões danificados','Conector danificado','Outros'];
   const bloqueios=['PIN numérico','Senha alfanumérica','Padrão de desenho','Sem bloqueio','Não informado'];
-  abrirModal('🔒 FICHA TÉCNICA INTERNA — ACESSO RESTRITO',
+  abrirModal('🔒 FICHA TÉCNICA INTERNA',
     `<div class="ficha-interna">
-      <h4>⚠ DADOS PRIVADOS — NÃO APARECEM NA VIA DO CLIENTE</h4>
-      <p style="font-size:11px;margin-bottom:8px">Esta ficha é separada logicamente dos dados públicos da OS. Nunca armazene PIN, senha ou padrão real.</p>
-      <div class="grupo"><label>Tipo de bloqueio</label>
-        <select id="fiBloqueio" onchange="togglePadrao()">${bloqueios.map(b=>`<option ${f.tipoBloqueio===b?'selected':''}>${b}</option>`).join('')}</select></div>
+      <h4>⚠ DADOS PRIVADOS</h4>
+      <div class="grupo"><label>Tipo de bloqueio</label><select id="fiBloqueio" onchange="togglePadrao()">${bloqueios.map(b=>`<option ${f.tipoBloqueio===b?'selected':''}>${b}</option>`).join('')}</select></div>
       <div id="blocoPadrao" class="padrao-container">
-        <div style="position:relative">
-          <div class="padrao-grade" id="padraoGrade" onmousedown="padraoIniciar(event)" ontouchstart="padraoIniciar(event)">
-            <svg class="padrao-svg" id="padraoSvg"></svg>
-            ${[1,2,3,4,5,6,7,8,9].map(n=>`<div class="padrao-ponto" data-n="${n}" onclick="padraoClicar(${n})">${n}</div>`).join('')}
-          </div>
-        </div>
-        <div class="padrao-info">
-          <div style="font-size:12px;color:var(--txt2)">Sequência registrada:</div>
-          <div class="seq" id="padraoSeqTxt">—</div>
-          <div class="seq-num" id="padraoSeqNum">Clique/toque nos pontos na ordem desejada.</div>
-          <button class="btn-sec btn-sm" style="margin-top:8px" onclick="padraoLimpar()">Limpar padrão</button>
-          <div class="aviso">NÃO registre a senha real do cliente.</div>
-        </div>
+        <div style="position:relative"><div class="padrao-grade" id="padraoGrade"><svg class="padrao-svg" id="padraoSvg"></svg>${[1,2,3,4,5,6,7,8,9].map(n=>`<div class="padrao-ponto" data-n="${n}" onclick="padraoClicar(${n})">${n}</div>`).join('')}</div></div>
+        <div class="padrao-info"><div style="font-size:12px;color:var(--txt2)">Sequência:</div><div class="seq" id="padraoSeqTxt">—</div><button class="btn-sec btn-sm" style="margin-top:8px" onclick="padraoLimpar()">Limpar</button><div class="aviso">NÃO registre a senha real.</div></div>
       </div>
-      <div class="grupo" style="margin-top:10px"><label>Cliente disponibilizou acesso / autorizou testes?</label>
-        <input type="checkbox" id="fiAcesso" ${f.acessoAutorizado?'checked':''} style="width:auto"></div>
-      <h4 style="margin-top:10px">Estado físico</h4>
+      <div class="grupo" style="margin-top:10px"><label><input type="checkbox" id="fiAcesso" ${f.acessoAutorizado?'checked':''} style="width:auto"> Cliente autorizou testes</label></div>
+      <h4>Estado físico</h4>
       <div class="checkbox-grid">${defeitos.map(d=>`<label style="font-weight:400;font-size:12px"><input type="checkbox" ${f.defeitos&&f.defeitos[d]?'checked':''} data-def="${d}" class="fiDef"> ${d}</label>`).join('')}</div>
-      <h4 style="margin-top:10px">Observações técnicas privadas</h4>
-      <textarea id="fiObs" rows="3">${f.obsTecnica||''}</textarea>
-      <h4 style="margin-top:10px">Fotografias internas</h4>
-      <input type="file" accept="image/*" multiple onchange="addFotosFicha('${osId}',this)">
-      <div id="fiFotos" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${(f.fotos||[]).map((ft,i)=>`<div style="position:relative"><img src="${ft}" style="width:80px;height:80px;object-fit:cover;border-radius:6px"><button class="btn-sm btn-err" style="position:absolute;top:-6px;right:-6px;padding:2px 6px" onclick="removerFotoFicha('${osId}',${i})">✕</button></div>`).join('')}
-      </div>
+      <h4>Observações</h4><textarea id="fiObs" rows="3">${f.obsTecnica||''}</textarea>
+      <h4>Fotos</h4><input type="file" accept="image/*" multiple onchange="addFotosFicha('${osId}',this)">
+      <div id="fiFotos" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${(f.fotos||[]).map((ft,i)=>`<div style="position:relative"><img src="${ft}" style="width:80px;height:80px;object-fit:cover;border-radius:6px"><button class="btn-sm btn-err" style="position:absolute;top:-6px;right:-6px;padding:2px 6px" onclick="removerFotoFicha('${osId}',${i})">✕</button></div>`).join('')}</div>
     </div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Fechar</button>
-     <button class="btn" onclick="salvarFichaInterna('${osId}')">Salvar ficha</button>`);
+    `<button class="btn-sec" onclick="fecharModal()">Fechar</button><button class="btn" onclick="salvarFichaInterna('${osId}')">Salvar</button>`);
   togglePadrao();atualizarPadraoVisual();
 }
-function togglePadrao(){const bl=$('fiBloqueio')?$('fiBloqueio').value:'';const bloco=$('blocoPadrao');if(!bloco)return;bloco.style.display=(bl==='Padrão de desenho')?'flex':'none';}
-function padraoIniciar(ev){if(!$('fiBloqueio')||$('fiBloqueio').value!=='Padrão de desenho')return;padraoEstado.desenhando=true;}
-document.addEventListener('mouseup',()=>{padraoEstado.desenhando=false;});
-document.addEventListener('touchend',()=>{padraoEstado.desenhando=false;});
+function togglePadrao(){const b=$('blocoPadrao');if(b)b.style.display=($('fiBloqueio').value==='Padrão de desenho')?'flex':'none';}
 function padraoClicar(n){
-  if(!$('fiBloqueio')||$('fiBloqueio').value!=='Padrão de desenho'){msg('Selecione "Padrão de desenho" no tipo de bloqueio.','warn');return;}
-  if(padraoEstado.seq.includes(n)){msg('Este ponto já está na sequência.','warn');return;}
+  if(!$('fiBloqueio')||$('fiBloqueio').value!=='Padrão de desenho'){msg('Selecione "Padrão de desenho"','warn');return;}
+  if(padraoEstado.seq.includes(n)){msg('Ponto já selecionado','warn');return;}
   padraoEstado.seq.push(n);atualizarPadraoVisual();
 }
 function padraoLimpar(){padraoEstado.seq=[];atualizarPadraoVisual();}
@@ -1477,126 +1505,101 @@ function atualizarPadraoVisual(){
   grade.querySelectorAll('.padrao-ponto').forEach(el=>{
     const n=parseInt(el.dataset.n);el.classList.remove('ativo');
     const old=el.querySelector('.ordem');if(old)old.remove();
-    if(padraoEstado.seq.includes(n)){el.classList.add('ativo');const idx=padraoEstado.seq.indexOf(n)+1;const badge=document.createElement('span');badge.className='ordem';badge.textContent=idx;el.appendChild(badge);}
+    if(padraoEstado.seq.includes(n)){el.classList.add('ativo');const idx=padraoEstado.seq.indexOf(n)+1;const b=document.createElement('span');b.className='ordem';b.textContent=idx;el.appendChild(b);}
   });
   const svg=$('padraoSvg');if(!svg)return;
-  const gradeRect=grade.getBoundingClientRect();
-  svg.setAttribute('width',gradeRect.width);svg.setAttribute('height',gradeRect.height);
-  svg.setAttribute('viewBox',`0 0 ${gradeRect.width} ${gradeRect.height}`);
-  svg.innerHTML='';
+  const r=grade.getBoundingClientRect();svg.setAttribute('width',r.width);svg.setAttribute('height',r.height);svg.setAttribute('viewBox',`0 0 ${r.width} ${r.height}`);svg.innerHTML='';
   if(padraoEstado.seq.length>1){
     for(let i=0;i<padraoEstado.seq.length-1;i++){
       const a=grade.querySelector(`.padrao-ponto[data-n="${padraoEstado.seq[i]}"]`);
       const b=grade.querySelector(`.padrao-ponto[data-n="${padraoEstado.seq[i+1]}"]`);
       if(!a||!b)continue;
-      const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
-      const x1=ra.left-gradeRect.left+ra.width/2, y1=ra.top-gradeRect.top+ra.height/2;
-      const x2=rb.left-gradeRect.left+rb.width/2, y2=rb.top-gradeRect.top+rb.height/2;
-      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-      line.setAttribute('x1',x1);line.setAttribute('y1',y1);
-      line.setAttribute('x2',x2);line.setAttribute('y2',y2);
-      line.setAttribute('stroke','#1976d2');line.setAttribute('stroke-width','4');line.setAttribute('stroke-linecap','round');
-      svg.appendChild(line);
+      const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+      const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+      l.setAttribute('x1',ra.left-r.left+ra.width/2);l.setAttribute('y1',ra.top-r.top+ra.height/2);
+      l.setAttribute('x2',rb.left-r.left+rb.width/2);l.setAttribute('y2',rb.top-r.top+rb.height/2);
+      l.setAttribute('stroke','#1976d2');l.setAttribute('stroke-width','4');l.setAttribute('stroke-linecap','round');
+      svg.appendChild(l);
     }
   }
-  const seqTxt=$('padraoSeqTxt'),seqNum=$('padraoSeqNum');
-  if(seqTxt&&seqNum){
-    if(padraoEstado.seq.length===0){seqTxt.textContent='—';seqNum.textContent='Clique/toque nos pontos na ordem desejada.';}
-    else{seqTxt.textContent=padraoEstado.seq.join(' → ');
-      seqNum.textContent='1º: '+padraoEstado.seq[0]+(padraoEstado.seq[1]!==undefined?` | 2º: ${padraoEstado.seq[1]}`:'')+(padraoEstado.seq[2]!==undefined?` | 3º: ${padraoEstado.seq[2]}`:'')+(padraoEstado.seq.length>3?` | ... total ${padraoEstado.seq.length} pontos`:'');
-    }
-  }
+  const t=$('padraoSeqTxt');if(t)t.textContent=padraoEstado.seq.length?padraoEstado.seq.join(' → '):'—';
 }
 async function addFotosFicha(osId,input){
   const f=await dbGet('fichas',osId)||{id:osId,fotos:[],defeitos:{},obsTecnica:'',tipoBloqueio:'',acessoAutorizado:false,padraoSeq:[]};
-  for(const file of input.files){const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});f.fotos.push(data);}
-  await dbPut('fichas',f);abrirFichaInterna(osId);
+  for(const file of input.files){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});f.fotos.push(d);}
+  await dbPut('fichas',f);pushParaFirebase();abrirFichaInterna(osId);
 }
-async function removerFotoFicha(osId,i){if(!confirmar('Excluir esta fotografia?'))return;const f=await dbGet('fichas',osId);f.fotos.splice(i,1);await dbPut('fichas',f);abrirFichaInterna(osId);}
+async function removerFotoFicha(osId,i){if(!confirmar('Excluir esta foto?'))return;const f=await dbGet('fichas',osId);f.fotos.splice(i,1);await dbPut('fichas',f);pushParaFirebase();abrirFichaInterna(osId);}
 async function salvarFichaInterna(osId){
   const f=await dbGet('fichas',osId)||{id:osId,fotos:[]};
   f.tipoBloqueio=$('fiBloqueio').value;f.acessoAutorizado=$('fiAcesso').checked;f.obsTecnica=$('fiObs').value;f.padraoSeq=padraoEstado.seq.slice();f.defeitos={};
   document.querySelectorAll('.fiDef').forEach(cb=>{if(cb.checked)f.defeitos[cb.dataset.def]=true;});
-  await dbPut('fichas',f);fecharModal();msg('Ficha interna salva (protegida)');
+  await dbPut('fichas',f);pushParaFirebase();fecharModal();msg('Ficha salva');
 }
 
 function renderReceber(){
-  const filtro=$('filtroReceber').value;let lista=cache.receber.slice().reverse();
-  if(filtro!=='todas')lista=lista.filter(c=>c.status===filtro);
-  $('listaReceber').innerHTML=lista.length?`<table><tr><th>Nº</th><th>Cliente</th><th>Descrição</th><th>Original</th><th>Pago</th><th>Saldo</th><th>Venc.</th><th>Status</th><th>Ações</th></tr>
-    ${lista.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);const saldo=c.valorOriginal-(c.pago||0);return `<tr>
-    <td>${c.codigo}</td><td>${cl?cl.nome:'—'}</td><td>${c.descricao}</td><td>${fmtBRL(c.valorOriginal)}</td>
-    <td>${fmtBRL(c.pago||0)}</td><td>${fmtBRL(saldo)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
-    <td><button class="btn-sm btn-ok" onclick="receberPagamento('${c.id}')">Receber</button>
-    <button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','receber')">Comp.</button>
-    ${cl?`<button class="btn-sm btn-warn" onclick="cobrarWhats('${c.id}')">Cobrar</button>`:''}</td></tr>`;}).join('')}</table>`
+  const f=$('filtroReceber').value;let l=cache.receber.slice().reverse();if(f!=='todas')l=l.filter(c=>c.status===f);
+  $('listaReceber').innerHTML=l.length?`<table><tr><th>Nº</th><th>Cliente</th><th>Descrição</th><th>Original</th><th>Pago</th><th>Saldo</th><th>Venc.</th><th>Status</th><th>Ações</th></tr>
+    ${l.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);const s=c.valorOriginal-(c.pago||0);return `<tr><td>${c.codigo}</td><td>${cl?cl.nome:'—'}</td><td>${c.descricao}</td><td>${fmtBRL(c.valorOriginal)}</td><td>${fmtBRL(c.pago||0)}</td><td>${fmtBRL(s)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
+    <td><button class="btn-sm btn-ok" onclick="receberPagamento('${c.id}')">Receber</button><button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','receber')">Comp.</button>${cl?`<button class="btn-sm btn-warn" onclick="cobrarWhats('${c.id}')">Cobrar</button>`:''}</td></tr>`;}).join('')}</table>`
     :'<p style="color:var(--txt2)">Sem contas.</p>';
 }
 function renderPagar(){
   $('listaPagar').innerHTML=cache.pagar.length?`<table><tr><th>Descrição</th><th>Fornecedor</th><th>Original</th><th>Pago</th><th>Saldo</th><th>Venc.</th><th>Status</th><th>Ações</th></tr>
-    ${cache.pagar.slice().reverse().map(c=>{const saldo=c.valorOriginal-(c.pago||0);return `<tr>
-    <td>${c.descricao}</td><td>${c.fornecedor||''}</td><td>${fmtBRL(c.valorOriginal)}</td><td>${fmtBRL(c.pago||0)}</td>
-    <td>${fmtBRL(saldo)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
-    <td><button class="btn-sm btn-ok" onclick="pagarConta('${c.id}')">Pagar</button>
-    <button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','pagar')">Comp.</button></td></tr>`;}).join('')}</table>`
+    ${cache.pagar.slice().reverse().map(c=>{const s=c.valorOriginal-(c.pago||0);return `<tr><td>${c.descricao}</td><td>${c.fornecedor||''}</td><td>${fmtBRL(c.valorOriginal)}</td><td>${fmtBRL(c.pago||0)}</td><td>${fmtBRL(s)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
+    <td><button class="btn-sm btn-ok" onclick="pagarConta('${c.id}')">Pagar</button><button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','pagar')">Comp.</button></td></tr>`;}).join('')}</table>`
     :'<p style="color:var(--txt2)">Sem contas.</p>';
 }
 function abrirConta(tipo){
   abrirModal('Nova conta a '+tipo,
     `<div class="grupo"><label>Descrição*</label><input id="ctDesc"></div>
-     <div class="row"><div class="grupo"><label>Valor original (R$)*</label><input type="number" step="0.01" id="ctValor"></div>
+     <div class="row"><div class="grupo"><label>Valor (R$)*</label><input type="number" step="0.01" id="ctValor"></div>
      <div class="grupo"><label>Vencimento</label><input type="date" id="ctVenc" value="${hoje()}"></div></div>
-     ${tipo==='receber'?`<div class="grupo"><label>Cliente</label><select id="ctCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}</select></div>`
-       :`<div class="grupo"><label>Fornecedor</label><input id="ctForn"></div>`}`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
-     <button class="btn" onclick="salvarConta('${tipo}')">Salvar</button>`);
+     ${tipo==='receber'?`<div class="grupo"><label>Cliente</label><select id="ctCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}</select></div>`:`<div class="grupo"><label>Fornecedor</label><input id="ctForn"></div>`}`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarConta('${tipo}')">Salvar</button>`);
 }
 async function salvarConta(tipo){
-  const valor=toCent($('ctValor').value);
-  if(!valor||!$('ctDesc').value.trim()){msg('Preencha descrição e valor','err');return;}
-  const base={id:novoId(),codigo:await proximoCodigo(tipo,'C'+tipo[0].toUpperCase()),descricao:$('ctDesc').value,valorOriginal:valor,pago:0,dataLancamento:hoje(),vencimento:$('ctVenc').value,status:'Pendente',origem:'manual'};
-  if(tipo==='receber')base.clienteId=$('ctCliente').value||null;else base.fornecedor=$('ctForn').value;
-  await dbPut(tipo,base);cache[tipo]=await dbGetAll(tipo);
-  fecharModal();tipo==='receber'?renderReceber():renderPagar();msg('Conta criada');
+  const v=toCent($('ctValor').value);if(!v||!$('ctDesc').value.trim()){msg('Preencha descrição e valor','err');return;}
+  const b={id:novoId(),codigo:await proximoCodigo(tipo,'C'+tipo[0].toUpperCase()),descricao:$('ctDesc').value,valorOriginal:v,pago:0,dataLancamento:hoje(),vencimento:$('ctVenc').value,status:'Pendente',origem:'manual'};
+  if(tipo==='receber')b.clienteId=$('ctCliente').value||null;else b.fornecedor=$('ctForn').value;
+  await dbPut(tipo,b);cache[tipo]=await dbGetAll(tipo);fecharModal();tipo==='receber'?renderReceber():renderPagar();pushParaFirebase();msg('Conta criada');
 }
 function receberPagamento(id){
-  const c=cache.receber.find(x=>x.id===id);const saldo=c.valorOriginal-(c.pago||0);
-  abrirModal('Receber pagamento — '+c.codigo,
-    `<p style="margin-bottom:8px">Saldo devedor: <b>${fmtBRL(saldo)}</b></p>
-     <div class="row"><div class="grupo"><label>Valor recebido (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(saldo)}"></div>
+  const c=cache.receber.find(x=>x.id===id);const s=c.valorOriginal-(c.pago||0);
+  abrirModal('Receber — '+c.codigo,
+    `<p style="margin-bottom:8px">Saldo: <b>${fmtBRL(s)}</b></p>
+     <div class="row"><div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(s)}"></div>
      <div class="grupo"><label>Forma</label><select id="pgForma">${['Dinheiro','PIX','Cartão de débito','Cartão de crédito','Outros'].map(f=>`<option>${f}</option>`).join('')}</select></div></div>
-     <div class="grupo"><label>Novo vencimento do saldo restante (opcional)</label><input type="date" id="pgNovoVenc"></div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
-     <button class="btn-ok" onclick="confirmarRecebimento('${id}')">Confirmar recebimento</button>`);
+     <div class="grupo"><label>Novo vencimento (opcional)</label><input type="date" id="pgNovoVenc"></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn-ok" onclick="confirmarRecebimento('${id}')">Confirmar</button>`);
 }
 async function confirmarRecebimento(id){
-  const c=await dbGet('receber',id);const valor=toCent($('pgValor').value);const saldo=c.valorOriginal-(c.pago||0);
-  if(valor<=0||valor>saldo){msg('Valor inválido. Máximo: '+fmtBRL(saldo),'err');return;}
-  await dbPut('pagamentos',{id:novoId(),contaId:id,valor,forma:$('pgForma').value,data:agora()});
-  c.pago=(c.pago||0)+valor;
+  const c=await dbGet('receber',id);const v=toCent($('pgValor').value);const s=c.valorOriginal-(c.pago||0);
+  if(v<=0||v>s){msg('Valor inválido. Máx: '+fmtBRL(s),'err');return;}
+  await dbPut('pagamentos',{id:novoId(),contaId:id,valor:v,forma:$('pgForma').value,data:agora()});
+  c.pago=(c.pago||0)+v;
   if(c.pago>=c.valorOriginal)c.status='Pago';else{c.status='Parcialmente pago';if($('pgNovoVenc').value)c.vencimento=$('pgNovoVenc').value;}
   await dbPut('receber',c);
-  await dbPut('caixa',{id:novoId(),tipo:'entrada',valor,origem:'Recebimento '+c.codigo,motivo:'Conta a receber',data:agora()});
+  await dbPut('caixa',{id:novoId(),tipo:'entrada',valor:v,origem:'Recebimento '+c.codigo,motivo:'Conta a receber',data:agora()});
   cache.receber=await dbGetAll('receber');cache.caixa=await dbGetAll('caixa');
-  fecharModal();renderReceber();msg('Recebimento registrado');
+  fecharModal();renderReceber();pushParaFirebase();msg('Recebimento registrado');
 }
 function pagarConta(id){
-  const c=cache.pagar.find(x=>x.id===id);const saldo=c.valorOriginal-(c.pago||0);
+  const c=cache.pagar.find(x=>x.id===id);const s=c.valorOriginal-(c.pago||0);
   abrirModal('Pagar conta',
-    `<p style="margin-bottom:8px">Saldo: <b>${fmtBRL(saldo)}</b></p>
-     <div class="grupo"><label>Valor pago (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(saldo)}"></div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
-     <button class="btn-ok" onclick="confirmarPagamento('${id}')">Confirmar</button>`);
+    `<p style="margin-bottom:8px">Saldo: <b>${fmtBRL(s)}</b></p>
+     <div class="grupo"><label>Valor pago (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(s)}"></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn-ok" onclick="confirmarPagamento('${id}')">Confirmar</button>`);
 }
 async function confirmarPagamento(id){
-  const c=await dbGet('pagar',id);const valor=toCent($('pgValor').value);const saldo=c.valorOriginal-(c.pago||0);
-  if(valor<=0||valor>saldo){msg('Valor inválido','err');return;}
-  c.pago=(c.pago||0)+valor;c.status=c.pago>=c.valorOriginal?'Pago':'Parcialmente pago';
+  const c=await dbGet('pagar',id);const v=toCent($('pgValor').value);const s=c.valorOriginal-(c.pago||0);
+  if(v<=0||v>s){msg('Valor inválido','err');return;}
+  c.pago=(c.pago||0)+v;c.status=c.pago>=c.valorOriginal?'Pago':'Parcialmente pago';
   await dbPut('pagar',c);
-  await dbPut('pagamentos',{id:novoId(),contaId:id,valor,data:agora(),tipo:'pagar'});
-  await dbPut('caixa',{id:novoId(),tipo:'saida',valor,origem:'Pagamento conta',motivo:c.descricao,data:agora()});
+  await dbPut('pagamentos',{id:novoId(),contaId:id,valor:v,data:agora(),tipo:'pagar'});
+  await dbPut('caixa',{id:novoId(),tipo:'saida',valor:v,origem:'Pagamento conta',motivo:c.descricao,data:agora()});
   cache.pagar=await dbGetAll('pagar');cache.caixa=await dbGetAll('caixa');
-  fecharModal();renderPagar();msg('Pagamento registrado');
+  fecharModal();renderPagar();pushParaFirebase();msg('Pagamento registrado');
 }
 function comprovanteConta(id,tipo){
   const c=(tipo==='receber'?cache.receber:cache.pagar).find(x=>x.id===id);
@@ -1604,128 +1607,106 @@ function comprovanteConta(id,tipo){
   const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
       <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.tel||''}</small></div></div>
       <h3 style="text-align:center">COMPROVANTE</h3>
-      <p><b>Documento:</b> ${c.codigo}</p>
-      <p><b>Descrição:</b> ${c.descricao}</p>
+      <p><b>Documento:</b> ${c.codigo}</p><p><b>Descrição:</b> ${c.descricao}</p>
       ${cl?`<p><b>Cliente:</b> ${cl.nome}</p>`:''}
-      <p><b>Valor original:</b> ${fmtBRL(c.valorOriginal)}</p>
-      <p><b>Valor pago:</b> ${fmtBRL(c.pago||0)}</p>
-      <p><b>Saldo:</b> ${fmtBRL(c.valorOriginal-(c.pago||0))}</p>
-      <p><b>Status:</b> ${c.status}</p>
-      <p><b>Vencimento:</b> ${c.vencimento||'—'}</p>
+      <p><b>Original:</b> ${fmtBRL(c.valorOriginal)} | <b>Pago:</b> ${fmtBRL(c.pago||0)} | <b>Saldo:</b> ${fmtBRL(c.valorOriginal-(c.pago||0))}</p>
+      <p><b>Status:</b> ${c.status} | <b>Venc.:</b> ${c.vencimento||'—'}</p>
       <p style="text-align:center;font-size:10px;margin-top:20px">${cache.config.rodape||''}</p></div>`;
-  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Comprovante ${c.codigo}\nDescrição: ${c.descricao}\nValor original: ${fmtBRL(c.valorOriginal)}\nPago: ${fmtBRL(c.pago||0)}\nSaldo: ${fmtBRL(c.valorOriginal-(c.pago||0))}\nStatus: ${c.status}`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Comprovante ${c.codigo}\nSaldo: ${fmtBRL(c.valorOriginal-(c.pago||0))}`;
   const dados={conta:c,cliente:cl,titulo:'COMPROVANTE'};
-  abrirModal('Comprovante',docHtml,
-    botoesDoc('comprovante',dados,'comprovante_'+c.codigo,msgWhats,cl?cl.telefone:''));
+  abrirModal('Comprovante',docHtml,botoesDoc('comprovante',dados,'comprovante_'+c.codigo,msgWhats,cl?cl.telefone:''));
 }
 function cobrarWhats(id){
   const c=cache.receber.find(x=>x.id===id);const cl=cache.clientes.find(x=>x.id===c.clienteId);
-  const saldo=c.valorOriginal-(c.pago||0);
-  const t=(cl&&cl.telefone||'').replace(/\D/g,'');
-  const txt=`*${cache.config.nome||'SPEED TECH'}* — Aviso de cobrança\n\nOlá ${cl?cl.nome:''},\nConsta em nosso sistema o saldo de *${fmtBRL(saldo)}* referente a "${c.descricao}", com vencimento em ${c.vencimento||'—'}.\n\nPor favor, entre em contato para regularização.`;
+  const s=c.valorOriginal-(c.pago||0);const t=(cl&&cl.telefone||'').replace(/\D/g,'');
+  const txt=`*${cache.config.nome||'SPEED TECH'}* — Cobrança\n\nSaldo de *${fmtBRL(s)}* referente a "${c.descricao}".`;
   window.open(`https://wa.me/55${t}?text=${encodeURIComponent(txt)}`,'_blank');
 }
 
 function renderCaixa(){
-  const ent=cache.caixa.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
-  const sai=cache.caixa.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
-  $('kpisCaixa').innerHTML=`<div class="kpi ok"><div class="lbl">Entradas</div><div class="val">${fmtBRL(ent)}</div></div><div class="kpi err"><div class="lbl">Saídas</div><div class="val">${fmtBRL(sai)}</div></div><div class="kpi"><div class="lbl">Saldo</div><div class="val">${fmtBRL(ent-sai)}</div></div>`;
+  const e=cache.caixa.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+  const sa=cache.caixa.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
+  $('kpisCaixa').innerHTML=`<div class="kpi ok"><div class="lbl">Entradas</div><div class="val">${fmtBRL(e)}</div></div><div class="kpi err"><div class="lbl">Saídas</div><div class="val">${fmtBRL(sa)}</div></div><div class="kpi"><div class="lbl">Saldo</div><div class="val">${fmtBRL(e-sa)}</div></div>`;
   $('listaCaixa').innerHTML=cache.caixa.length?`<table><tr><th>Data</th><th>Tipo</th><th>Valor</th><th>Origem</th><th>Motivo</th></tr>
-    ${cache.caixa.slice().reverse().map(m=>`<tr><td>${new Date(m.data).toLocaleString('pt-BR')}</td>
-    <td>${m.tipo==='entrada'?'<span class="badge bg-ok">Entrada</span>':'<span class="badge bg-err">Saída</span>'}</td>
-    <td>${fmtBRL(m.valor)}</td><td>${m.origem||''}</td><td>${m.motivo||''}</td></tr>`).join('')}</table>`
+    ${cache.caixa.slice().reverse().map(m=>`<tr><td>${new Date(m.data).toLocaleString('pt-BR')}</td><td>${m.tipo==='entrada'?'<span class="badge bg-ok">Entrada</span>':'<span class="badge bg-err">Saída</span>'}</td><td>${fmtBRL(m.valor)}</td><td>${m.origem||''}</td><td>${m.motivo||''}</td></tr>`).join('')}</table>`
     :'<p style="color:var(--txt2)">Sem movimentações.</p>';
 }
-function abrirCaixa(){msg('Caixa aberto (sessão)','ok');}
-function fecharCaixa(){msg('Caixa fechado. Saldo conferido.','warn');}
+function abrirCaixa(){msg('Caixa aberto','ok');}
+function fecharCaixa(){msg('Caixa fechado','warn');}
 function abrirMovCaixa(tipo){
-  const titulos={sangria:'Sangria (saída)',reforco:'Reforço (entrada)',despesa:'Despesa (saída)'};
-  abrirModal(titulos[tipo],
-    `<div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="cxValor"></div>
-     <div class="grupo"><label>Motivo</label><input id="cxMotivo"></div>`,
-    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarMovCaixa('${tipo}')">Confirmar</button>`);
+  const t={sangria:'Sangria',reforco:'Reforço',despesa:'Despesa'};
+  abrirModal(t[tipo],`<div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="cxValor"></div><div class="grupo"><label>Motivo</label><input id="cxMotivo"></div>`,`<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarMovCaixa('${tipo}')">Confirmar</button>`);
 }
 async function salvarMovCaixa(tipo){
-  const valor=toCent($('cxValor').value);
-  if(!valor){msg('Informe o valor','err');return;}
-  const t=(tipo==='reforco')?'entrada':'saida';
-  await dbPut('caixa',{id:novoId(),tipo:t,valor,origem:tipo,motivo:$('cxMotivo').value,data:agora()});
-  cache.caixa=await dbGetAll('caixa');fecharModal();renderCaixa();msg('Lançamento registrado');
+  const v=toCent($('cxValor').value);if(!v){msg('Informe valor','err');return;}
+  await dbPut('caixa',{id:novoId(),tipo:(tipo==='reforco')?'entrada':'saida',valor:v,origem:tipo,motivo:$('cxMotivo').value,data:agora()});
+  cache.caixa=await dbGetAll('caixa');fecharModal();renderCaixa();pushParaFirebase();msg('Lançamento registrado');
 }
 
 function renderNotas(){
-  $('listaNotas').innerHTML=cache.notas.length?`<table><tr><th>Nº</th><th>Tipo</th><th>Fornecedor/Cliente</th><th>Data</th><th>Valor</th><th>Ações</th></tr>
-    ${cache.notas.slice().reverse().map(n=>`<tr><td>${n.numero}</td><td>${n.tipo}</td><td>${n.entidade||''}</td><td>${n.data||''}</td>
-    <td>${fmtBRL(n.valor)}</td><td><button class="btn-sm btn-err" onclick="excluirNota('${n.id}')">Excluir</button></td></tr>`).join('')}</table>`
+  $('listaNotas').innerHTML=cache.notas.length?`<table><tr><th>Nº</th><th>Tipo</th><th>Entidade</th><th>Data</th><th>Valor</th><th>Ações</th></tr>
+    ${cache.notas.slice().reverse().map(n=>`<tr><td>${n.numero}</td><td>${n.tipo}</td><td>${n.entidade||''}</td><td>${n.data||''}</td><td>${fmtBRL(n.valor)}</td><td><button class="btn-sm btn-err" onclick="excluirNota('${n.id}')">Excluir</button></td></tr>`).join('')}</table>`
     :'<p style="color:var(--txt2)">Sem documentos.</p>';
 }
 function abrirNota(){
   abrirModal('Novo documento',
-    `<div class="row"><div class="grupo"><label>Número</label><input id="ntNum"></div>
-     <div class="grupo"><label>Tipo</label><select id="ntTipo"><option>NF-e</option><option>NFS-e</option><option>Recibo</option><option>Outro</option></select></div></div>
+    `<div class="row"><div class="grupo"><label>Número</label><input id="ntNum"></div><div class="grupo"><label>Tipo</label><select id="ntTipo"><option>NF-e</option><option>NFS-e</option><option>Recibo</option><option>Outro</option></select></div></div>
      <div class="grupo"><label>Fornecedor/Cliente</label><input id="ntEnt"></div>
-     <div class="row"><div class="grupo"><label>Data</label><input type="date" id="ntData" value="${hoje()}"></div>
-     <div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="ntValor"></div></div>
+     <div class="row"><div class="grupo"><label>Data</label><input type="date" id="ntData" value="${hoje()}"></div><div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="ntValor"></div></div>
      <div class="grupo"><label>Descrição</label><textarea id="ntDesc" rows="2"></textarea></div>`,
     `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarNota()">Salvar</button>`);
 }
 async function salvarNota(){
-  const obj={id:novoId(),numero:$('ntNum').value,tipo:$('ntTipo').value,entidade:$('ntEnt').value,data:$('ntData').value,valor:toCent($('ntValor').value),descricao:$('ntDesc').value,criado:agora()};
-  await dbPut('notas',obj);cache.notas=await dbGetAll('notas');fecharModal();renderNotas();msg('Documento salvo');
+  const o={id:novoId(),numero:$('ntNum').value,tipo:$('ntTipo').value,entidade:$('ntEnt').value,data:$('ntData').value,valor:toCent($('ntValor').value),descricao:$('ntDesc').value,criado:agora()};
+  await dbPut('notas',o);cache.notas=await dbGetAll('notas');fecharModal();renderNotas();pushParaFirebase();msg('Documento salvo');
 }
-async function excluirNota(id){if(!confirmar('Excluir documento?'))return;await dbDel('notas',id);cache.notas=await dbGetAll('notas');renderNotas();msg('Excluído','warn');}
+async function excluirNota(id){if(!confirmar('Excluir?'))return;await dbDel('notas',id);cache.notas=await dbGetAll('notas');renderNotas();pushParaFirebase();msg('Excluído','warn');}
 
 function gerarRelatorio(){
   const tipo=$('relTipo').value,ini=$('relIni').value,fim=$('relFim').value;
   let html='';const dentro=d=>!ini||!fim||(d.slice(0,10)>=ini&&d.slice(0,10)<=fim);
-  if(tipo==='vendas'){const lista=cache.vendas.filter(v=>!v.cancelada&&dentro(v.data));html=`<h3>Vendas (${lista.length})</h3><table><tr><th>Nº</th><th>Data</th><th>Total</th><th>Pago</th></tr>${lista.map(v=>`<tr><td>${v.codigo}</td><td>${new Date(v.data).toLocaleDateString('pt-BR')}</td><td>${fmtBRL(v.total)}</td><td>${fmtBRL(v.pago)}</td></tr>`).join('')}<tr><th colspan="2">Total</th><th>${fmtBRL(lista.reduce((s,v)=>s+v.total,0))}</th><th>${fmtBRL(lista.reduce((s,v)=>s+v.pago,0))}</th></tr></table>`;}
-  else if(tipo==='despesas'){const lista=cache.pagar.filter(c=>c.status==='Pago'&&dentro(c.dataLancamento));html=`<h3>Despesas pagas</h3><table><tr><th>Descrição</th><th>Valor pago</th></tr>${lista.map(c=>`<tr><td>${c.descricao}</td><td>${fmtBRL(c.pago)}</td></tr>`).join('')}<tr><th>Total</th><th>${fmtBRL(lista.reduce((s,c)=>s+c.pago,0))}</th></tr></table>`;}
-  else if(tipo==='estoque'){html=`<h3>Estoque (${cache.produtos.length} produtos)</h3><table><tr><th>Produto</th><th>Estoque</th><th>Custo unit.</th><th>Total</th></tr>${cache.produtos.map(p=>`<tr><td>${p.nome}</td><td>${p.estoque}</td><td>${fmtBRL(p.custo)}</td><td>${fmtBRL(p.custo*p.estoque)}</td></tr>`).join('')}<tr><th colspan="3">Valor total investido</th><th>${fmtBRL(cache.produtos.reduce((s,p)=>s+p.custo*p.estoque,0))}</th></tr></table>`;}
-  else if(tipo==='os'){const lista=cache.os.filter(o=>dentro(o.data));html=`<h3>Ordens de serviço (${lista.length})</h3><table><tr><th>OS</th><th>Status</th><th>Total</th></tr>${lista.map(o=>`<tr><td>${o.codigo}</td><td>${o.status}</td><td>${fmtBRL(o.total||0)}</td></tr>`).join('')}</table>`;}
-  else if(tipo==='receber'){html=`<h3>Contas a receber</h3><table><tr><th>Documento</th><th>Descrição</th><th>Saldo</th><th>Status</th></tr>${cache.receber.map(c=>`<tr><td>${c.codigo}</td><td>${c.descricao}</td><td>${fmtBRL(c.valorOriginal-(c.pago||0))}</td><td>${c.status}</td></tr>`).join('')}<tr><th colspan="2">Total a receber</th><th>${fmtBRL(cache.receber.filter(c=>c.status!=='Pago'&&c.status!=='Cancelado').reduce((s,c)=>s+(c.valorOriginal-(c.pago||0)),0))}</th><th></th></tr></table>`;}
-  else if(tipo==='clientes'){const inad=cache.receber.filter(c=>c.status==='Vencido');html=`<h3>Clientes inadimplentes</h3><table><tr><th>Cliente</th><th>Saldo</th></tr>${inad.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);return `<tr><td>${cl?cl.nome:'—'}</td><td>${fmtBRL(c.valorOriginal-(c.pago||0))}</td></tr>`;}).join('')}</table>`;}
-  else html='<p>Selecione um tipo de relatório.</p>';
+  if(tipo==='vendas'){const l=cache.vendas.filter(v=>!v.cancelada&&dentro(v.data));html=`<h3>Vendas (${l.length})</h3><table><tr><th>Nº</th><th>Data</th><th>Total</th><th>Pago</th></tr>${l.map(v=>`<tr><td>${v.codigo}</td><td>${new Date(v.data).toLocaleDateString('pt-BR')}</td><td>${fmtBRL(v.total)}</td><td>${fmtBRL(v.pago)}</td></tr>`).join('')}<tr><th colspan="2">Total</th><th>${fmtBRL(l.reduce((s,v)=>s+v.total,0))}</th><th>${fmtBRL(l.reduce((s,v)=>s+v.pago,0))}</th></tr></table>`;}
+  else if(tipo==='estoque'){html=`<h3>Estoque</h3><table><tr><th>Produto</th><th>Estoque</th><th>Custo</th><th>Total</th></tr>${cache.produtos.map(p=>`<tr><td>${p.nome}</td><td>${p.estoque}</td><td>${fmtBRL(p.custo)}</td><td>${fmtBRL(p.custo*p.estoque)}</td></tr>`).join('')}<tr><th colspan="3">Total investido</th><th>${fmtBRL(cache.produtos.reduce((s,p)=>s+p.custo*p.estoque,0))}</th></tr></table>`;}
+  else if(tipo==='clientes'){const inad=cache.receber.filter(c=>c.status==='Vencido');html=`<h3>Inadimplentes</h3><table><tr><th>Cliente</th><th>Saldo</th></tr>${inad.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);return `<tr><td>${cl?cl.nome:'—'}</td><td>${fmtBRL(c.valorOriginal-(c.pago||0))}</td></tr>`;}).join('')}</table>`;}
+  else html='<p>Selecione um tipo.</p>';
   $('relResultado').innerHTML=html;
 }
 
 async function gerarBackup(){
   try{
-    const dados={versao:'1.6',data:agora(),config:cache.config};
+    const dados={versao:'1.7',data:agora(),config:cache.config};
     for(const s of STORES){if(s==='config')continue;dados[s]=await dbGetAll(s);}
     const json=JSON.stringify(dados);
     const blob=new Blob([json],{type:'application/json'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
-    const nome='SPEEDTECH_BACKUP_'+new Date().toISOString().slice(0,10)+'_'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.json';
-    a.href=url;a.download=nome;a.click();
+    a.href=url;a.download='SPEEDTECH_BACKUP_'+new Date().toISOString().slice(0,10)+'.json';a.click();
     URL.revokeObjectURL(url);
-    await dbPut('backups',{id:novoId(),nome,data:agora(),tamanho:blob.size,situacao:'Gerado'});
-    renderBackup();msg('Backup gerado: '+nome);
-  }catch(e){msg('Erro ao gerar backup: '+e.message,'err');}
+    await dbPut('backups',{id:novoId(),nome:'backup',data:agora(),tamanho:blob.size,situacao:'Gerado'});
+    renderBackup();msg('Backup gerado');
+  }catch(e){msg('Erro: '+e.message,'err');}
 }
 function restaurarBackup(ev){
   const file=ev.target.files[0];if(!file)return;
-  if(!confirmar('A restauração substituirá os dados atuais. Um backup de segurança será gerado. Continuar?'))return;
+  if(!confirmar('Restaurar? Dados atuais serão substituídos.'))return;
   const reader=new FileReader();
   reader.onload=async()=>{
     try{
       const dados=JSON.parse(reader.result);
       if(!dados.versao)throw new Error('Arquivo inválido');
       await gerarBackup();
-      for(const s of STORES){if(s==='config')continue;const all=await dbGetAll(s);for(const item of all)await dbDel(s,item.id);}
+      for(const s of STORES){if(s==='config')continue;const all=await dbGetAll(s);for(const it of all)await dbDel(s,it.id);}
       if(dados.config)await dbPut('config',dados.config);
-      for(const s of STORES){if(s==='config')continue;if(Array.isArray(dados[s]))for(const item of dados[s])await dbPut(s,item);}
+      for(const s of STORES){if(s==='config')continue;if(Array.isArray(dados[s]))for(const it of dados[s])await dbPut(s,it);}
       await carregarCache();await carregarConfig();renderBackup();
-      msg('Backup restaurado com sucesso');location.reload();
-    }catch(e){msg('Erro na restauração: '+e.message,'err');}
+      msg('Backup restaurado');location.reload();
+    }catch(e){msg('Erro: '+e.message,'err');}
   };
   reader.readAsText(file);ev.target.value='';
 }
 async function renderBackup(){
-  const hist=await dbGetAll('backups');
-  $('histBackup').innerHTML=hist.length?`<table><tr><th>Arquivo</th><th>Data</th><th>Tamanho</th><th>Situação</th></tr>
-    ${hist.slice().reverse().map(b=>`<tr><td>${b.nome}</td><td>${new Date(b.data).toLocaleString('pt-BR')}</td><td>${(b.tamanho/1024).toFixed(1)} KB</td><td>${b.situacao}</td></tr>`).join('')}</table>`
-    :'<p style="color:var(--txt2)">Nenhum backup gerado nesta instalação.</p>';
+  const h=await dbGetAll('backups');
+  $('histBackup').innerHTML=h.length?`<table><tr><th>Data</th><th>Tamanho</th><th>Situação</th></tr>${h.slice().reverse().map(b=>`<tr><td>${new Date(b.data).toLocaleString('pt-BR')}</td><td>${(b.tamanho/1024).toFixed(1)} KB</td><td>${b.situacao}</td></tr>`).join('')}</table>`:'<p style="color:var(--txt2)">Nenhum backup.</p>';
 }
 
 async function carregarCache(){
@@ -1742,8 +1723,10 @@ async function iniciarSistema(){
     await abrirDB();await carregarConfig();await carregarCache();
     document.documentElement.style.setProperty('--azul',cache.config.cor1||'#0d47a1');
     renderDashboard();setInterval(relogio,1000);relogio();
-    if(!localStorage.getItem(LS_PREF)){localStorage.setItem(LS_PREF,'ok');msg('Bem-vindo à SPEED TECH! Configure sua empresa em Configurações.','warn');}
-  }catch(e){msg('Erro ao iniciar o banco de dados local: '+e.message,'err');}
+    if(!localStorage.getItem(LS_PREF)){localStorage.setItem(LS_PREF,'ok');msg('Bem-vindo!','warn');}
+    // Inicia Firebase
+    setTimeout(()=>iniciarFirebase(),800);
+  }catch(e){msg('Erro: '+e.message,'err');}
 }
 window.addEventListener('load',()=>{
   setTimeout(()=>$('loginUsuario').focus(),200);
@@ -1752,10 +1735,10 @@ window.addEventListener('load',()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMenu();});
 setInterval(async()=>{
   if(!db||!sistemaIniciado)return;
-  const hojeStr=hoje();let mudou=false;
-  for(const c of cache.receber){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<hojeStr){c.status='Vencido';await dbPut('receber',c);mudou=true;}}
-  for(const c of cache.pagar){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<hojeStr){c.status='Vencido';await dbPut('pagar',c);mudou=true;}}
-  if(mudou){cache.receber=await dbGetAll('receber');cache.pagar=await dbGetAll('pagar');}
+  const h=hoje();let m=false;
+  for(const c of cache.receber){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<h){c.status='Vencido';await dbPut('receber',c);m=true;}}
+  for(const c of cache.pagar){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<h){c.status='Vencido';await dbPut('pagar',c);m=true;}}
+  if(m){cache.receber=await dbGetAll('receber');cache.pagar=await dbGetAll('pagar');}
 },60000);
 </script>
 </body>
