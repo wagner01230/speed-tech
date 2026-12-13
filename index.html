@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SPEED TECH — Assistência Técnica</title>
+<style>
+:root{
+  --azul:#0d47a1; --azul-esc:#08306b; --azul-claro:#1976d2;
+  --prata:#c0c0c0; --prata-esc:#9e9e9e; --bg:#f4f6f9; --card:#fff;
+  --txt:#1a1a1a; --txt2:#555; --ok:#2e7d32; --warn:#ef6c00; --err:#c62828;
+  --borda:#e0e0e0; --sombra:0 2px 8px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:6px;padding:8px 14px;font-size:13px;transition:.15s}
+button:hover{filter:brightness(1.08)}
+button:active{transform:scale(.98)}
+.btn{background:var(--azul);color:#fff}
+.btn-sec{background:#e3e8ef;color:var(--txt)}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-warn{background:var(--warn);color:#fff}
+.btn-err{background:var(--err);color:#fff}
+.btn-sm{padding:4px 9px;font-size:12px}
+input,select,textarea{font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul-claro);border-color:transparent}
+label{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin-bottom:4px}
+.grupo{margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+.app{display:flex;min-height:100vh}
+.sidebar{width:230px;background:linear-gradient(180deg,var(--azul-esc),var(--azul));color:#fff;display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:50;overflow-y:auto}
+.sidebar .brand{padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.15);text-align:center}
+.sidebar .brand img{max-width:80px;max-height:60px;display:block;margin:0 auto 6px}
+.sidebar .brand h1{font-size:16px;letter-spacing:1px}
+.sidebar .brand small{font-size:10px;opacity:.8;letter-spacing:2px}
+.sidebar nav a{display:flex;align-items:center;gap:8px;padding:10px 16px;color:#e3eaf5;text-decoration:none;font-size:13px;border-left:3px solid transparent;transition:.15s}
+.sidebar nav a:hover,.sidebar nav a.ativo{background:rgba(255,255,255,.12);border-left-color:var(--prata);color:#fff}
+.sidebar .vers{margin-top:auto;padding:12px;font-size:10px;opacity:.6;text-align:center}
+.main{flex:1;margin-left:230px;padding:18px;min-width:0}
+.topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.topo h2{font-size:20px;color:var(--azul-esc)}
+.topo-dir{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border-radius:10px;box-shadow:var(--sombra);padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:14px}
+.grid-4{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.grid-2{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.kpi{background:var(--card);border-radius:10px;box-shadow:var(--sombra);padding:14px;border-left:4px solid var(--azul)}
+.kpi .lbl{font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-size:20px;font-weight:700;color:var(--azul-esc);margin-top:4px}
+.kpi.ok{border-left-color:var(--ok)} .kpi.ok .val{color:var(--ok)}
+.kpi.warn{border-left-color:var(--warn)} .kpi.warn .val{color:var(--warn)}
+.kpi.err{border-left-color:var(--err)} .kpi.err .val{color:var(--err)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--borda);white-space:nowrap}
+th{background:#f0f4fa;color:var(--azul-esc);font-weight:600;font-size:11px;text-transform:uppercase}
+tr:hover td{background:#f8fafc}
+.tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase}
+.bg-ok{background:#e8f5e9;color:var(--ok)} .bg-warn{background:#fff3e0;color:var(--warn)}
+.bg-err{background:#ffebee;color:var(--err)} .bg-info{background:#e3f2fd;color:var(--azul)}
+.bg-neutral{background:#eee;color:#555}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.modal-bg.ativo{display:flex}
+.modal{background:#fff;border-radius:10px;max-width:720px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal header{background:var(--azul);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+.modal header h3{font-size:15px}
+.modal .fechar{background:none;color:#fff;font-size:20px;padding:0 6px}
+.modal .corpo{padding:18px}
+.modal footer{padding:12px 18px;border-top:1px solid var(--borda);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff;flex-wrap:wrap}
+.msg{position:fixed;top:16px;right:16px;padding:12px 18px;border-radius:8px;color:#fff;font-size:13px;z-index:300;box-shadow:var(--sombra);animation:slideIn .2s;max-width:calc(100vw - 32px)}
+@keyframes slideIn{from{transform:translateX(120%)}to{transform:translateX(0)}}
+.msg.ok{background:var(--ok)} .msg.err{background:var(--err)} .msg.warn{background:var(--warn)}
+.secao{display:none} .secao.ativa{display:block}
+.ficha-interna{background:#fff8e1;border:2px dashed var(--warn);border-radius:8px;padding:14px;margin-top:10px}
+.ficha-interna h4{color:var(--warn);margin-bottom:8px;font-size:13px;letter-spacing:1px}
+.checkbox-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.carrinho-item{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--borda);flex-wrap:wrap}
+.carrinho-item input{width:60px;text-align:center}
+.pdv-grid{display:grid;grid-template-columns:1fr 360px;gap:14px}
+.hamburguer{display:none;background:var(--azul);color:#fff;font-size:22px;padding:6px 12px;
+  border-radius:8px;line-height:1;box-shadow:var(--sombra)}
+.overlay-menu{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49}
+@media(max-width:900px){
+  .hamburguer{display:block}
+  .sidebar{transform:translateX(-100%);transition:transform .25s ease;width:250px;box-shadow:4px 0 18px rgba(0,0,0,.2)}
+  .sidebar.aberto{transform:translateX(0)}
+  .overlay-menu.ativo{display:block}
+  .main{margin-left:0;padding:12px}
+  .pdv-grid{grid-template-columns:1fr}
+  .topo h2{font-size:17px}
+  .topo{gap:6px;margin-bottom:12px}
+  .topo-dir{width:100%;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+  .grid-4{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .grid-3{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .grid-2{grid-template-columns:1fr}
+  .card{padding:12px}
+  .kpi{padding:10px}
+  .kpi .val{font-size:17px}
+  .modal{max-height:95vh}
+  .modal .corpo{padding:14px}
+  .modal footer{padding:10px 14px}
+  .row>*{min-width:100px}
+}
+@media(max-width:600px){
+  body{font-size:13px}
+  .main{padding:10px}
+  .topo h2{font-size:16px}
+  .grid-4{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr}
+  .card{padding:10px;border-radius:8px}
+  .kpi .lbl{font-size:10px}
+  .kpi .val{font-size:15px}
+  th,td{padding:6px 8px;font-size:11px}
+  .btn,.btn-sec,.btn-ok,.btn-warn,.btn-err{padding:7px 10px;font-size:12px}
+  .btn-sm{padding:4px 7px;font-size:11px}
+  .modal header{padding:10px 14px}
+  .modal header h3{font-size:14px}
+  .modal footer{flex-direction:column-reverse}
+  .modal footer button{width:100%}
+  input,select,textarea{font-size:14px;padding:10px}
+  .row{flex-direction:column;gap:8px}
+  .row>*{min-width:0;width:100%}
+  .checkbox-grid{grid-template-columns:1fr}
+  .padrao-grade{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:10px;padding:10px}
+  .padrao-ponto{width:48px;height:48px;font-size:15px}
+  .padrao-container{flex-direction:column;align-items:stretch}
+  .login-box{max-width:100%}
+}
+@media print{.sidebar,.topo,.no-print,.hamburguer,.overlay-menu{display:none!important}.main{margin:0}.card{box-shadow:none;border:1px solid #ccc}}
+.doc{background:#fff;padding:24px;max-width:800px;margin:0 auto;font-size:12px;color:#000}
+.doc .cab{display:flex;gap:16px;align-items:center;border-bottom:2px solid var(--azul);padding-bottom:10px;margin-bottom:12px}
+.doc .cab img{max-width:90px;max-height:70px}
+.doc .cab h2{color:var(--azul-esc);font-size:18px}
+.doc .cab small{color:var(--txt2);font-size:10px}
+.doc table{font-size:11px}
+.doc .assin{margin-top:30px;border-top:1px solid #000;width:60%;padding-top:4px;text-align:center;font-size:10px}
+.padrao-container{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin:10px 0}
+.padrao-grade{position:relative;display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:14px;padding:14px;background:#eef2f7;border-radius:12px;user-select:none;touch-action:none}
+.padrao-ponto{width:64px;height:64px;border-radius:50%;background:#c9d3e0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#5a6b82;cursor:pointer;transition:.12s;position:relative;z-index:2}
+.padrao-ponto:hover{background:#b8c5d6}
+.padrao-ponto.ativo{background:var(--azul);color:#fff;box-shadow:0 0 0 4px rgba(13,71,161,.18)}
+.padrao-ponto .ordem{position:absolute;top:-6px;right:-6px;background:var(--ok);color:#fff;font-size:10px;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.padrao-svg{position:absolute;inset:0;pointer-events:none;z-index:1}
+.padrao-info{flex:1;min-width:180px}
+.padrao-info .seq{font-size:16px;font-weight:700;color:var(--azul-esc);margin:6px 0;word-break:break-word}
+.padrao-info .seq-num{font-size:13px;color:var(--txt2)}
+.padrao-info .aviso{font-size:10px;color:var(--err);background:#ffebee;padding:6px 8px;border-radius:6px;margin-top:8px}
+#telaLogin{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#08306b 0%,#0d47a1 50%,#1976d2 100%);padding:16px}
+#telaLogin.oculto{display:none}
+.login-box{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);width:100%;max-width:380px;
+  overflow:hidden;animation:aparecer .35s ease-out}
+@keyframes aparecer{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.login-cab{background:linear-gradient(135deg,#08306b,#1976d2);color:#fff;padding:28px 22px;text-align:center}
+.login-cab .logoLogin{max-width:90px;max-height:70px;margin-bottom:8px;filter:brightness(0) invert(1)}
+.login-cab h1{font-size:22px;letter-spacing:2px;margin-bottom:4px}
+.login-cab p{font-size:11px;letter-spacing:3px;opacity:.85}
+.login-corpo{padding:26px 22px}
+.login-corpo .grupo{margin-bottom:14px}
+.login-corpo input{padding:11px 12px;font-size:14px}
+.login-erro{background:#ffebee;color:var(--err);padding:8px 10px;border-radius:6px;font-size:12px;
+  margin-bottom:12px;display:none;border-left:3px solid var(--err)}
+.login-erro.ativo{display:block}
+.login-btn{width:100%;padding:12px;font-size:15px;margin-top:6px}
+.login-rodape{text-align:center;font-size:10px;color:var(--txt2);margin-top:14px;padding-top:14px;border-top:1px solid var(--borda)}
+.login-usuario{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--txt2);margin-top:6px}
+.btn-sair{background:#ffebee;color:var(--err);font-size:11px;padding:4px 9px;margin-left:6px}
+.senha-wrap{position:relative}
+.senha-wrap input{padding-right:44px}
+.senha-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;color:var(--txt2);font-size:16px;padding:4px 8px}
+</style>
+</head>
+<body>
+
+<div id="telaLogin">
+  <div class="login-box">
+    <div class="login-cab">
+      <img id="logoLogin" class="logoLogin" src="" alt="" onerror="this.style.display='none'">
+      <h1>SPEED TECH</h1>
+      <p>ASSISTÊNCIA TÉCNICA</p>
+    </div>
+    <div class="login-corpo">
+      <div id="loginErro" class="login-erro"></div>
+      <div class="grupo">
+        <label>Usuário</label>
+        <input id="loginUsuario" placeholder="Digite seu usuário" autocomplete="username" autofocus>
+      </div>
+      <div class="grupo">
+        <label>Senha</label>
+        <div class="senha-wrap">
+          <input id="loginSenha" type="password" placeholder="Digite sua senha" autocomplete="current-password"
+                 onkeydown="if(event.key==='Enter')tentarLogin()">
+          <button type="button" class="senha-toggle" onclick="toggleSenha()" id="btnOlho">👁️</button>
+        </div>
+      </div>
+      <button class="btn login-btn" onclick="tentarLogin()">Entrar no sistema</button>
+      <div class="login-rodape">Acesso restrito. Sistema local.<br>v1.6 • SPEED TECH</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay-menu" id="overlayMenu" onclick="fecharMenu()"></div>
+
+<div class="app" id="appSistema" style="display:none">
+  <aside class="sidebar" id="sidebarMenu">
+    <div class="brand">
+      <img id="logoMenu" src="" alt="Logo" onerror="this.style.display='none'">
+      <h1>SPEED TECH</h1>
+      <small>ASSISTÊNCIA TÉCNICA</small>
+    </div>
+    <nav id="menu">
+      <a href="#" data-tela="dashboard" class="ativo">📊 Painel inicial</a>
+      <a href="#" data-tela="pdv">🛒 PDV / Vendas</a>
+      <a href="#" data-tela="orcamentos">📄 Orçamentos</a>
+      <a href="#" data-tela="os">🔧 Ordens de serviço</a>
+      <a href="#" data-tela="clientes">👤 Clientes</a>
+      <a href="#" data-tela="produtos">📦 Produtos</a>
+      <a href="#" data-tela="estoque">📊 Estoque</a>
+      <a href="#" data-tela="servicos">🛠️ Serviços</a>
+      <a href="#" data-tela="fornecedores">🏭 Fornecedores</a>
+      <a href="#" data-tela="notas">📑 Notas e documentos</a>
+      <a href="#" data-tela="receber">💰 Contas a receber</a>
+      <a href="#" data-tela="pagar">💸 Contas a pagar</a>
+      <a href="#" data-tela="caixa">🏦 Fluxo de caixa</a>
+      <a href="#" data-tela="relatorios">📈 Relatórios</a>
+      <a href="#" data-tela="config">⚙️ Configurações</a>
+      <a href="#" data-tela="backup">💾 Backup e restauração</a>
+    </nav>
+    <div class="vers">v1.6 • Offline • IndexedDB</div>
+  </aside>
+
+  <main class="main">
+    <div class="topo">
+      <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+        <button class="hamburguer" id="btnMenu" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
+        <h2 id="tituloTela" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Painel inicial</h2>
+      </div>
+      <div class="topo-dir no-print">
+        <span id="relogio" style="font-size:12px;color:var(--txt2)"></span>
+        <div class="login-usuario">
+          <span id="nomeLogado">👤 —</span>
+          <button class="btn-sair" onclick="sair()">Sair</button>
+        </div>
+        <button class="btn-sec btn-sm" onclick="abrirLoginAdmin()">🔒 Admin</button>
+      </div>
+    </div>
+
+    <section id="tela-dashboard" class="secao ativa">
+      <div class="row no-print" style="margin-bottom:14px">
+        <select id="filtroDash" onchange="renderDashboard()">
+          <option value="hoje">Hoje</option><option value="semana">Semana</option>
+          <option value="mes" selected>Mês</option><option value="ano">Ano</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <input type="date" id="dashIni" style="display:none" onchange="renderDashboard()">
+        <input type="date" id="dashFim" style="display:none" onchange="renderDashboard()">
+      </div>
+      <div id="kpisDash" class="grid grid-4"></div>
+      <div class="grid grid-2" style="margin-top:14px">
+        <div class="card"><h3 style="font-size:13px;margin-bottom:10px">Vendas (últimos 6 meses)</h3><div id="grafVendas" class="tabela-wrap"></div></div>
+        <div class="card"><h3 style="font-size:13px;margin-bottom:10px">Atividades recentes</h3><div id="atividades" class="tabela-wrap"></div></div>
+      </div>
+    </section>
+
+    <section id="tela-pdv" class="secao">
+      <div class="pdv-grid">
+        <div class="card">
+          <div class="row">
+            <input id="pdvBusca" placeholder="Código de barras ou nome do produto..." oninput="buscarProdutoPDV()" autofocus>
+            <button class="btn" onclick="buscarProdutoPDV()">Buscar</button>
+          </div>
+          <div id="pdvResultados" style="margin-top:10px"></div>
+          <h4 style="margin:14px 0 8px;font-size:13px;color:var(--azul-esc)">Carrinho</h4>
+          <div id="carrinho"></div>
+          <div style="margin-top:10px" class="row">
+            <button class="btn-sec" onclick="adicionarServicoPDV()">+ Serviço</button>
+            <button class="btn-sec" onclick="limparCarrinho()">Limpar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="grupo"><label>Cliente (opcional)</label>
+            <select id="pdvCliente"><option value="">— Sem cliente —</option></select>
+          </div>
+          <div class="grupo"><label>Desconto (R$)</label><input type="number" id="pdvDesconto" value="0" min="0" step="0.01" onchange="calcPDV()"></div>
+          <div class="grupo"><label>Acréscimo (R$)</label><input type="number" id="pdvAcrescimo" value="0" min="0" step="0.01" onchange="calcPDV()"></div>
+          <hr style="margin:10px 0;border:none;border-top:1px solid var(--borda)">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Subtotal</span><b id="pdvSubtotal">R$ 0,00</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:18px;margin:8px 0;color:var(--azul-esc)"><span>Total</span><b id="pdvTotal">R$ 0,00</b></div>
+          <h4 style="font-size:12px;margin:10px 0 6px">Pagamentos</h4>
+          <div id="pagamentos"></div>
+          <button class="btn-sec btn-sm" onclick="addPagamento()" style="margin-bottom:8px">+ Forma de pagamento</button>
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>Pago</span><b id="pdvPago">R$ 0,00</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--warn)"><span>Falta</span><b id="pdvFalta">R$ 0,00</b></div>
+          <div class="grupo" style="margin-top:8px"><label><input type="checkbox" id="pdvAPrazo" style="width:auto"> Venda a prazo (gera conta a receber)</label></div>
+          <button class="btn-ok" style="width:100%;padding:12px;margin-top:8px;font-size:15px" onclick="finalizarVenda()">✔ Finalizar Venda</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:13px;margin-bottom:10px">Últimas vendas</h3><div id="listaVendas" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-orcamentos" class="secao">
+      <button class="btn" onclick="abrirOrcamento()">+ Novo orçamento</button>
+      <div class="card" style="margin-top:12px"><div id="listaOrcamentos" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-os" class="secao">
+      <button class="btn" onclick="abrirOS()">+ Nova OS</button>
+      <div class="card" style="margin-top:12px"><div id="listaOS" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-clientes" class="secao">
+      <div class="row">
+        <input id="buscaCliente" placeholder="Pesquisar por nome, telefone, CPF ou código..." oninput="renderClientes()">
+        <button class="btn" onclick="abrirCliente()" style="max-width:200px">+ Novo cliente</button>
+      </div>
+      <div class="card" style="margin-top:12px"><div id="listaClientes" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-produtos" class="secao">
+      <div class="row">
+        <input id="buscaProduto" placeholder="Pesquisar produto..." oninput="renderProdutos()">
+        <button class="btn" onclick="abrirProduto()" style="max-width:200px">+ Novo produto</button>
+      </div>
+      <div class="card" style="margin-top:12px"><div id="listaProdutos" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-estoque" class="secao">
+      <div class="grid grid-3" id="kpisEstoque" style="margin-bottom:14px"></div>
+      <div class="card">
+        <div class="row">
+          <select id="filtroMovProduto" onchange="renderMovEstoque()"><option value="">Todos os produtos</option></select>
+          <input type="date" id="movIni" onchange="renderMovEstoque()">
+          <input type="date" id="movFim" onchange="renderMovEstoque()">
+        </div>
+        <div id="listaMovEstoque" class="tabela-wrap" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <section id="tela-servicos" class="secao">
+      <button class="btn" onclick="abrirServico()">+ Novo serviço</button>
+      <div class="card" style="margin-top:12px"><div id="listaServicos" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-fornecedores" class="secao">
+      <button class="btn" onclick="abrirFornecedor()">+ Novo fornecedor</button>
+      <div class="card" style="margin-top:12px"><div id="listaFornecedores" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-notas" class="secao">
+      <button class="btn" onclick="abrirNota()">+ Novo documento</button>
+      <div class="card" style="margin-top:12px"><div id="listaNotas" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-receber" class="secao">
+      <div class="row">
+        <button class="btn" onclick="abrirConta('receber')">+ Nova conta a receber</button>
+        <select id="filtroReceber" onchange="renderReceber()">
+          <option value="todas">Todas</option><option value="Pendente">Pendentes</option>
+          <option value="Parcialmente pago">Parciais</option><option value="Pago">Pagas</option>
+          <option value="Vencido">Vencidas</option><option value="Cancelado">Canceladas</option>
+        </select>
+      </div>
+      <div class="card" style="margin-top:12px"><div id="listaReceber" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-pagar" class="secao">
+      <button class="btn" onclick="abrirConta('pagar')">+ Nova conta a pagar</button>
+      <div class="card" style="margin-top:12px"><div id="listaPagar" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-caixa" class="secao">
+      <div class="grid grid-3" id="kpisCaixa" style="margin-bottom:14px"></div>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn-ok" onclick="abrirCaixa()">Abrir caixa</button>
+        <button class="btn-warn" onclick="fecharCaixa()">Fechar caixa</button>
+        <button class="btn-sec" onclick="abrirMovCaixa('sangria')">Sangria</button>
+        <button class="btn-sec" onclick="abrirMovCaixa('reforco')">Reforço</button>
+        <button class="btn-sec" onclick="abrirMovCaixa('despesa')">Despesa</button>
+      </div>
+      <div class="card"><div id="listaCaixa" class="tabela-wrap"></div></div>
+    </section>
+
+    <section id="tela-relatorios" class="secao">
+      <div class="card">
+        <div class="row">
+          <select id="relTipo">
+            <option value="vendas">Vendas</option><option value="produtos">Produtos vendidos</option>
+            <option value="servicos">Serviços realizados</option><option value="despesas">Despesas</option>
+            <option value="receber">Contas a receber</option><option value="pagar">Contas a pagar</option>
+            <option value="estoque">Estoque</option><option value="os">Ordens de serviço</option>
+            <option value="clientes">Clientes inadimplentes</option>
+          </select>
+          <input type="date" id="relIni"><input type="date" id="relFim">
+          <button class="btn" onclick="gerarRelatorio()">Gerar</button>
+          <button class="btn-sec" onclick="window.print()">Imprimir</button>
+        </div>
+      </div>
+      <div class="card" id="relResultado"></div>
+    </section>
+
+    <section id="tela-config" class="secao">
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px">Dados da empresa</h3>
+        <div class="row"><div class="grupo"><label>Nome fantasia</label><input id="cfgNome"></div>
+          <div class="grupo"><label>Razão social</label><input id="cfgRazao"></div></div>
+        <div class="row"><div class="grupo"><label>CPF/CNPJ</label><input id="cfgCnpj"></div>
+          <div class="grupo"><label>Telefone</label><input id="cfgTel"></div>
+          <div class="grupo"><label>WhatsApp</label><input id="cfgZap"></div></div>
+        <div class="row"><div class="grupo"><label>E-mail</label><input id="cfgEmail"></div>
+          <div class="grupo"><label>Cidade</label><input id="cfgCidade"></div>
+          <div class="grupo"><label>Estado</label><input id="cfgEstado"></div></div>
+        <div class="grupo"><label>Endereço</label><input id="cfgEndereco"></div>
+        <div class="row"><div class="grupo"><label>Cor principal</label><input type="color" id="cfgCor1" value="#0d47a1"></div>
+          <div class="grupo"><label>Cor secundária</label><input type="color" id="cfgCor2" value="#c0c0c0"></div></div>
+        <div class="grupo"><label>Rodapé dos documentos</label><input id="cfgRodape"></div>
+        <div class="grupo"><label>Logotipo</label><input type="file" id="cfgLogo" accept="image/*"></div>
+        <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px">Administrador</h3>
+        <div class="row"><div class="grupo"><label>PIN de administrador (4-8 dígitos)</label><input type="password" id="cfgPin" placeholder="••••"></div></div>
+        <button class="btn-sec" onclick="salvarPin()">Definir PIN</button>
+        <p style="font-size:11px;color:var(--txt2);margin-top:8px">A proteção depende também da segurança do dispositivo e navegador. Não é inviolável.</p>
+      </div>
+    </section>
+
+    <section id="tela-backup" class="secao">
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:10px">Backup completo</h3>
+        <p style="font-size:12px;color:var(--txt2);margin-bottom:10px">Gera um arquivo JSON com todos os dados, incluindo anexos (base64) e configurações.</p>
+        <button class="btn-ok" onclick="gerarBackup()">💾 GERAR BACKUP COMPLETO</button>
+        <button class="btn-warn" onclick="document.getElementById('arqRestore').click()">📥 RESTAURAR BACKUP</button>
+        <input type="file" id="arqRestore" accept=".json" style="display:none" onchange="restaurarBackup(event)">
+      </div>
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:10px">Histórico de backups</h3>
+        <div id="histBackup" class="tabela-wrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox">
+  <header><h3 id="modalTitulo">Título</h3><button class="fechar" onclick="fecharModal()">✕</button></header>
+  <div class="corpo" id="modalCorpo"></div>
+  <footer id="modalFooter"></footer>
+</div></div>
+
+<script>
+/* ============================================================
+   SPEED TECH v1.6 — Layout de documentos profissionais
+   ============================================================ */
+const USUARIOS_PERMITIDOS = [
+  { usuario: 'admin', senha: 'admin', nome: 'Administrador' },
+  { usuario: 'joao',  senha: '1234',  nome: 'João' },
+  { usuario: 'maria', senha: '4321',  nome: 'Maria' },
+];
+let usuarioLogado=null;
+
+function toggleMenu(){
+  const sb=$('sidebarMenu'), ov=$('overlayMenu');
+  if(sb.classList.contains('aberto')){fecharMenu();}else{sb.classList.add('aberto');ov.classList.add('ativo');}
+}
+function fecharMenu(){$('sidebarMenu').classList.remove('aberto');$('overlayMenu').classList.remove('ativo');}
+
+function toggleSenha(){
+  const inp=$('loginSenha');
+  inp.type=inp.type==='password'?'text':'password';
+  $('btnOlho').textContent=inp.type==='password'?'👁️':'🙈';
+}
+function tentarLogin(){
+  const u=($('loginUsuario').value||'').trim();
+  const s=($('loginSenha').value||'');
+  const erro=$('loginErro');erro.classList.remove('ativo');
+  if(!u||!s){erro.textContent='Preencha usuário e senha.';erro.classList.add('ativo');return;}
+  const user=USUARIOS_PERMITIDOS.find(x=>x.usuario.toLowerCase()===u.toLowerCase()&&x.senha===s);
+  if(!user){erro.textContent='Usuário ou senha inválidos.';erro.classList.add('ativo');$('loginSenha').value='';$('loginSenha').focus();return;}
+  usuarioLogado=user;
+  try{localStorage.setItem('speedtech_sessao',user.usuario);}catch(e){}
+  entrarNoSistema();
+}
+function entrarNoSistema(){
+  $('telaLogin').classList.add('oculto');
+  $('appSistema').style.display='flex';
+  $('nomeLogado').textContent='👤 '+(usuarioLogado?usuarioLogado.nome:usuarioLogado.usuario);
+  iniciarSistema();
+}
+function sair(){
+  if(!confirmar('Deseja sair do sistema?'))return;
+  try{localStorage.removeItem('speedtech_sessao');}catch(e){}
+  usuarioLogado=null;
+  $('appSistema').style.display='none';
+  $('telaLogin').classList.remove('oculto');
+  $('loginUsuario').value='';$('loginSenha').value='';$('loginErro').classList.remove('ativo');
+  setTimeout(()=>$('loginUsuario').focus(),100);
+}
+
+const DB_NAME='speedtech_db', DB_VER=1;
+let db=null;
+const LS_PREF='speedtech_prefs';
+const $=id=>document.getElementById(id);
+const fmtBRL=c=>'R$ '+((c||0)/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const toCent=v=>Math.round(parseFloat(v||0)*100);
+const fromCent=c=>((c||0)/100).toFixed(2);
+const agora=()=>new Date().toISOString();
+const hoje=()=>new Date().toISOString().slice(0,10);
+function msg(txt,tipo='ok'){const d=document.createElement('div');d.className='msg '+tipo;d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),3500);}
+function confirmar(txt){return confirm(txt);}
+function statusBadge(s){
+  const map={'Pago':'bg-ok','Pendente':'bg-warn','Parcialmente pago':'bg-info','Vencido':'bg-err','Cancelado':'bg-neutral','Entregue':'bg-ok','Aguardando aprovação':'bg-warn','Em manutenção':'bg-info','Pronto para retirada':'bg-ok','Aguardando avaliação':'bg-neutral','Em diagnóstico':'bg-info','Aguardando peça':'bg-warn','Aprovado':'bg-ok','Rejeitado':'bg-err','Enviado':'bg-info','Em elaboração':'bg-neutral','Expirado':'bg-err'};
+  return `<span class="badge ${map[s]||'bg-neutral'}">${s||'-'}</span>`;
+}
+const STORES=['config','clientes','produtos','servicos','fornecedores','vendas','orcamentos','os','fichas','receber','pagar','pagamentos','caixa','estoque','notas','backups'];
+function abrirDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,DB_VER);r.onupgradeneeded=e=>{const d=e.target.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'});});};r.onsuccess=e=>{db=e.target.result;res();};r.onerror=e=>rej(e.target.error);});}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
+function dbGetAll(store){return new Promise((res,rej)=>{const r=tx(store).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}
+function dbGet(store,id){return new Promise((res,rej)=>{const r=tx(store).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function dbPut(store,obj){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(obj);r.onsuccess=()=>res(obj);r.onerror=()=>rej(r.error);});}
+function dbDel(store,id){return new Promise((res,rej)=>{const r=tx(store,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+function novoId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+async function proximoCodigo(store,prefixo){const todos=await dbGetAll(store);let max=0;todos.forEach(t=>{if(t.codigo){const n=parseInt(String(t.codigo).replace(/\D/g,''))||0;if(n>max)max=n;}});return prefixo+String(max+1).padStart(4,'0');}
+
+let cache={clientes:[],produtos:[],servicos:[],fornecedores:[],vendas:[],orcamentos:[],os:[],receber:[],pagar:[],caixa:[],estoque:[],notas:[],config:{}};
+let adminLiberado=false;let carrinho=[];let pagamentosPDV=[];let sistemaIniciado=false;
+
+document.querySelectorAll('#menu a').forEach(a=>{
+  a.onclick=e=>{
+    e.preventDefault();
+    const tela=a.dataset.tela;
+    document.querySelectorAll('#menu a').forEach(x=>x.classList.remove('ativo'));
+    a.classList.add('ativo');
+    document.querySelectorAll('.secao').forEach(s=>s.classList.remove('ativa'));
+    $('tela-'+tela).classList.add('ativa');
+    $('tituloTela').textContent=a.textContent.replace(/^[^\s]+\s/,'');
+    fecharMenu();
+    window.scrollTo({top:0,behavior:'smooth'});
+    if(tela==='dashboard')renderDashboard();
+    if(tela==='pdv')renderPDV();
+    if(tela==='orcamentos')renderOrcamentos();
+    if(tela==='os')renderOS();
+    if(tela==='clientes')renderClientes();
+    if(tela==='produtos')renderProdutos();
+    if(tela==='estoque')renderEstoque();
+    if(tela==='servicos')renderServicos();
+    if(tela==='fornecedores')renderFornecedores();
+    if(tela==='notas')renderNotas();
+    if(tela==='receber')renderReceber();
+    if(tela==='pagar')renderPagar();
+    if(tela==='caixa')renderCaixa();
+    if(tela==='config')renderConfig();
+    if(tela==='backup')renderBackup();
+  };
+});
+
+function abrirModal(titulo,corpo,footer){$('modalTitulo').textContent=titulo;$('modalCorpo').innerHTML=corpo;$('modalFooter').innerHTML=footer||'';$('modalBg').classList.add('ativo');}
+function fecharModal(){$('modalBg').classList.remove('ativo');$('modalCorpo').innerHTML='';}
+
+async function carregarConfig(){
+  const c=await dbGet('config','empresa');
+  cache.config=c||{id:'empresa',nome:'SPEED TECH',razao:'',cnpj:'',tel:'',zap:'',email:'',endereco:'',cidade:'',estado:'',rodape:'Obrigado pela preferência!',cor1:'#0d47a1',cor2:'#c0c0c0',logo:null,pin:null};
+  if(cache.config.logo){$('logoMenu').src=cache.config.logo;$('logoLogin').src=cache.config.logo;}
+}
+function renderConfig(){const c=cache.config;$('cfgNome').value=c.nome||'';$('cfgRazao').value=c.razao||'';$('cfgCnpj').value=c.cnpj||'';$('cfgTel').value=c.tel||'';$('cfgZap').value=c.zap||'';$('cfgEmail').value=c.email||'';$('cfgCidade').value=c.cidade||'';$('cfgEstado').value=c.estado||'';$('cfgEndereco').value=c.endereco||'';$('cfgCor1').value=c.cor1||'#0d47a1';$('cfgCor2').value=c.cor2||'#c0c0c0';$('cfgRodape').value=c.rodape||'';}
+async function salvarConfig(){const c=cache.config;c.nome=$('cfgNome').value;c.razao=$('cfgRazao').value;c.cnpj=$('cfgCnpj').value;c.tel=$('cfgTel').value;c.zap=$('cfgZap').value;c.email=$('cfgEmail').value;c.cidade=$('cfgCidade').value;c.estado=$('cfgEstado').value;c.endereco=$('cfgEndereco').value;c.cor1=$('cfgCor1').value;c.cor2=$('cfgCor2').value;c.rodape=$('cfgRodape').value;const file=$('cfgLogo').files[0];if(file){const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});c.logo=data;$('logoMenu').src=data;$('logoLogin').src=data;}await dbPut('config',c);document.documentElement.style.setProperty('--azul',c.cor1);msg('Configurações salvas');}
+async function salvarPin(){const pin=$('cfgPin').value;if(!/^\d{4,8}$/.test(pin)){msg('PIN deve ter 4 a 8 dígitos','err');return;}cache.config.pin=pin;await dbPut('config',cache.config);$('cfgPin').value='';msg('PIN definido');}
+function abrirLoginAdmin(){if(adminLiberado){adminLiberado=false;msg('Sessão admin encerrada','warn');return;}abrirModal('Acesso administrativo',`<div class="grupo"><label>PIN de administrador</label><input type="password" id="pinLogin" placeholder="••••" onkeydown="if(event.key==='Enter')validarPin()"></div><p style="font-size:11px;color:var(--txt2)">Sem PIN cadastrado, o acesso fica livre nesta sessão.</p>`,`<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="validarPin()">Entrar</button>`);}
+async function validarPin(){const pin=$('pinLogin').value;if(!cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado (sem PIN cadastrado)','warn');return;}if(pin===cache.config.pin){adminLiberado=true;fecharModal();msg('Acesso admin liberado');}else msg('PIN incorreto','err');}
+
+async function renderDashboard(){
+  const f=$('filtroDash').value;
+  $('dashIni').style.display=f==='custom'?'block':'none';
+  $('dashFim').style.display=f==='custom'?'block':'none';
+  let ini,fim;const h=new Date();
+  if(f==='hoje'){ini=hoje();fim=hoje();}
+  else if(f==='semana'){const d=new Date(h);d.setDate(d.getDate()-7);ini=d.toISOString().slice(0,10);fim=hoje();}
+  else if(f==='mes'){ini=new Date(h.getFullYear(),h.getMonth(),1).toISOString().slice(0,10);fim=hoje();}
+  else if(f==='ano'){ini=new Date(h.getFullYear(),0,1).toISOString().slice(0,10);fim=hoje();}
+  else{ini=$('dashIni').value||hoje();fim=$('dashFim').value||hoje();}
+  const vendas=cache.vendas.filter(v=>v.data.slice(0,10)>=ini&&v.data.slice(0,10)<=fim&&!v.cancelada);
+  const faturamento=vendas.reduce((s,v)=>s+v.total,0);
+  const recebido=vendas.reduce((s,v)=>s+(v.pago||0),0);
+  const osAbertas=cache.os.filter(o=>!['Entregue','Cancelado'].includes(o.status)).length;
+  const osAguardando=cache.os.filter(o=>o.status==='Aguardando aprovação').length;
+  const osManut=cache.os.filter(o=>o.status==='Em manutenção').length;
+  const osProntas=cache.os.filter(o=>o.status==='Pronto para retirada').length;
+  const totalReceber=cache.receber.filter(c=>c.status!=='Pago'&&c.status!=='Cancelado').reduce((s,c)=>s+(c.valorOriginal-(c.pago||0)),0);
+  const vencidas=cache.receber.filter(c=>c.status==='Vencido').reduce((s,c)=>s+(c.valorOriginal-(c.pago||0)),0);
+  const totalPagar=cache.pagar.filter(c=>c.status!=='Pago'&&c.status!=='Cancelado').reduce((s,c)=>s+(c.valorOriginal-(c.pago||0)),0);
+  const saldoCaixa=cache.caixa.reduce((s,m)=>s+(m.tipo==='entrada'?m.valor:-m.valor),0);
+  const estoqueBaixo=cache.produtos.filter(p=>p.estoque>0&&p.estoque<=p.estoqueMin).length;
+  const semEstoque=cache.produtos.filter(p=>p.estoque<=0).length;
+  const despesas=cache.pagar.filter(c=>c.dataLancamento.slice(0,10)>=ini&&c.dataLancamento.slice(0,10)<=fim&&c.status==='Pago').reduce((s,c)=>s+(c.pago||0),0);
+  const lucro=recebido-despesas;
+  const kpis=[
+    {l:'Vendas do dia',v:fmtBRL(cache.vendas.filter(v=>v.data.slice(0,10)===hoje()&&!v.cancelada).reduce((s,v)=>s+v.total,0)),c:''},
+    {l:'Recebido hoje',v:fmtBRL(cache.vendas.filter(v=>v.data.slice(0,10)===hoje()).reduce((s,v)=>s+(v.pago||0),0)),c:'ok'},
+    {l:'Faturamento no período',v:fmtBRL(faturamento),c:''},
+    {l:'Recebido no período',v:fmtBRL(recebido),c:'ok'},
+    {l:'OS abertas',v:osAbertas,c:'warn'},
+    {l:'Aguardando aprovação',v:osAguardando,c:'warn'},
+    {l:'Em manutenção',v:osManut,c:''},
+    {l:'Prontas p/ retirada',v:osProntas,c:'ok'},
+    {l:'Contas a receber',v:fmtBRL(totalReceber),c:'warn'},
+    {l:'Contas vencidas',v:fmtBRL(vencidas),c:'err'},
+    {l:'Contas a pagar',v:fmtBRL(totalPagar),c:'warn'},
+    {l:'Saldo do caixa',v:fmtBRL(saldoCaixa),c:saldoCaixa>=0?'ok':'err'},
+    {l:'Estoque baixo',v:estoqueBaixo,c:'warn'},
+    {l:'Sem estoque',v:semEstoque,c:'err'},
+    {l:'Despesas do período',v:fmtBRL(despesas),c:'err'},
+    {l:'Lucro estimado',v:fmtBRL(lucro),c:lucro>=0?'ok':'err'}
+  ];
+  $('kpisDash').innerHTML=kpis.map(k=>`<div class="kpi ${k.c}"><div class="lbl">${k.l}</div><div class="val">${k.v}</div></div>`).join('');
+  const meses={};cache.vendas.filter(v=>!v.cancelada).forEach(v=>{const m=v.data.slice(0,7);meses[m]=(meses[m]||0)+v.total;});
+  const ult=Object.keys(meses).sort().slice(-6);
+  $('grafVendas').innerHTML=ult.length?`<table><tr><th>Mês</th><th>Total</th></tr>${ult.map(m=>`<tr><td>${m}</td><td>${fmtBRL(meses[m])}</td></tr>`).join('')}</table>`:'<p style="color:var(--txt2)">Sem vendas registradas.</p>';
+  const ats=[];
+  cache.vendas.slice(-5).reverse().forEach(v=>ats.push(`Venda #${v.codigo} — ${fmtBRL(v.total)}`));
+  cache.os.slice(-5).reverse().forEach(o=>ats.push(`OS #${o.codigo} — ${o.status}`));
+  $('atividades').innerHTML=ats.length?`<table>${ats.map(a=>`<tr><td>${a}</td></tr>`).join('')}</table>`:'<p style="color:var(--txt2)">Sem atividades.</p>';
+}
+
+function renderClientes(){
+  const q=($('buscaCliente').value||'').toLowerCase();
+  const lista=cache.clientes.filter(c=>!q||[c.nome,c.telefone,c.cpf,c.codigo].some(x=>String(x||'').toLowerCase().includes(q)));
+  $('listaClientes').innerHTML=lista.length?`<table><tr><th>Código</th><th>Nome</th><th>Telefone</th><th>CPF/CNPJ</th><th>Cidade</th><th>Ações</th></tr>
+    ${lista.map(c=>`<tr><td>${c.codigo}</td><td>${c.nome}</td><td>${c.telefone||''}</td><td>${c.cpf||''}</td><td>${c.cidade||''}</td>
+    <td><button class="btn-sm btn-sec" onclick="verCliente('${c.id}')">Ficha</button>
+    <button class="btn-sm btn-sec" onclick="abrirCliente('${c.id}')">Editar</button>
+    <button class="btn-sm btn-err" onclick="excluirCliente('${c.id}')">Excluir</button></td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Nenhum cliente cadastrado.</p>';
+}
+async function abrirCliente(id){
+  const c=id?await dbGet('clientes',id):{};
+  abrirModal(id?'Editar cliente':'Novo cliente',
+    `<div class="row"><div class="grupo"><label>Nome completo*</label><input id="cNome" value="${c.nome||''}"></div>
+     <div class="grupo"><label>CPF/CNPJ</label><input id="cCpf" value="${c.cpf||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Telefone</label><input id="cTel" value="${c.telefone||''}"></div>
+     <div class="grupo"><label>WhatsApp</label><input id="cZap" value="${c.whatsapp||''}"></div>
+     <div class="grupo"><label>E-mail</label><input id="cEmail" value="${c.email||''}"></div></div>
+     <div class="row"><div class="grupo"><label>CEP</label><input id="cCep" value="${c.cep||''}"></div>
+     <div class="grupo"><label>Endereço</label><input id="cEnd" value="${c.endereco||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Bairro</label><input id="cBairro" value="${c.bairro||''}"></div>
+     <div class="grupo"><label>Cidade</label><input id="cCidade" value="${c.cidade||''}"></div>
+     <div class="grupo"><label>Estado</label><input id="cEstado" value="${c.estado||''}"></div></div>
+     <div class="grupo"><label>Observações</label><textarea id="cObs" rows="2">${c.observacoes||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="salvarCliente('${id||''}')">Salvar</button>`);
+}
+async function salvarCliente(id){
+  const nome=$('cNome').value.trim();
+  if(!nome){msg('Nome é obrigatório','err');return;}
+  const obj={id:id||novoId(),codigo:id?(await dbGet('clientes',id)).codigo:await proximoCodigo('clientes','CLI'),nome,cpf:$('cCpf').value,telefone:$('cTel').value,whatsapp:$('cZap').value,email:$('cEmail').value,cep:$('cCep').value,endereco:$('cEnd').value,bairro:$('cBairro').value,cidade:$('cCidade').value,estado:$('cEstado').value,observacoes:$('cObs').value,dataCadastro:agora()};
+  await dbPut('clientes',obj);cache.clientes=await dbGetAll('clientes');fecharModal();renderClientes();preencherSelectClientes();msg('Cliente salvo');
+}
+async function excluirCliente(id){if(!confirmar('Excluir este cliente? Registros financeiros vinculados não serão apagados.'))return;await dbDel('clientes',id);cache.clientes=await dbGetAll('clientes');renderClientes();msg('Cliente excluído','warn');}
+async function verCliente(id){
+  const c=await dbGet('clientes',id);
+  const vendas=cache.vendas.filter(v=>v.clienteId===id);
+  const os=cache.os.filter(o=>o.clienteId===id);
+  const contas=cache.receber.filter(r=>r.clienteId===id&&r.status!=='Pago'&&r.status!=='Cancelado');
+  const saldo=contas.reduce((s,r)=>s+(r.valorOriginal-(r.pago||0)),0);
+  abrirModal('Ficha do cliente',
+    `<h3 style="color:var(--azul-esc);margin-bottom:6px">${c.nome}</h3>
+     <p style="font-size:12px;color:var(--txt2)">${c.codigo} • ${c.telefone||''} • ${c.cpf||''}</p>
+     <hr style="margin:10px 0">
+     <p><b>Compras:</b> ${vendas.length} — Total: ${fmtBRL(vendas.reduce((s,v)=>s+v.total,0))}</p>
+     <p><b>Ordens de serviço:</b> ${os.length}</p>
+     <p><b>Saldo devedor:</b> <span style="color:var(--err);font-weight:700">${fmtBRL(saldo)}</span></p>
+     <p><b>Contas pendentes:</b> ${contas.length}</p>`,
+    `<button class="btn-sec" onclick="fecharModal()">Fechar</button>`);
+}
+function preencherSelectClientes(){const sel=$('pdvCliente');if(!sel)return;sel.innerHTML='<option value="">— Sem cliente —</option>'+cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');}
+
+function renderProdutos(){
+  const q=($('buscaProduto').value||'').toLowerCase();
+  const lista=cache.produtos.filter(p=>!q||[p.nome,p.codigo,p.barras,p.marca].some(x=>String(x||'').toLowerCase().includes(q)));
+  $('listaProdutos').innerHTML=lista.length?`<table><tr><th>Código</th><th>Produto</th><th>Categoria</th><th>Custo</th><th>Venda</th><th>Margem</th><th>Estoque</th><th>Ações</th></tr>
+    ${lista.map(p=>`<tr><td>${p.codigo}</td><td>${p.nome}</td><td>${p.categoria||''}</td><td>${fmtBRL(p.custo)}</td><td>${fmtBRL(p.venda)}</td>
+    <td>${p.custo?(((p.venda-p.custo)/p.custo)*100).toFixed(1)+'%':'-'}</td>
+    <td>${p.estoque} ${p.estoque<=p.estoqueMin?'<span class="badge bg-warn">baixo</span>':''}</td>
+    <td><button class="btn-sm btn-sec" onclick="abrirProduto('${p.id}')">Editar</button>
+    <button class="btn-sm btn-sec" onclick="abrirMovEstoque('${p.id}')">Mov.</button>
+    <button class="btn-sm btn-err" onclick="excluirProduto('${p.id}')">Excluir</button></td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Nenhum produto cadastrado.</p>';
+}
+async function abrirProduto(id){
+  const p=id?await dbGet('produtos',id):{};
+  abrirModal(id?'Editar produto':'Novo produto',
+    `<div class="row"><div class="grupo"><label>Nome*</label><input id="pNome" value="${p.nome||''}"></div>
+     <div class="grupo"><label>Código de barras</label><input id="pBarras" value="${p.barras||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Categoria</label><input id="pCat" value="${p.categoria||''}"></div>
+     <div class="grupo"><label>Marca</label><input id="pMarca" value="${p.marca||''}"></div>
+     <div class="grupo"><label>Modelo</label><input id="pModelo" value="${p.modelo||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Preço de custo (R$)</label><input type="number" step="0.01" id="pCusto" value="${p.custo?fromCent(p.custo):''}" oninput="calcMargem()"></div>
+     <div class="grupo"><label>Preço de venda (R$)</label><input type="number" step="0.01" id="pVenda" value="${p.venda?fromCent(p.venda):''}" oninput="calcMargem()"></div>
+     <div class="grupo"><label>Margem</label><input id="pMargem" readonly></div></div>
+     <div class="row"><div class="grupo"><label>Estoque atual</label><input type="number" id="pEstoque" value="${p.estoque||0}"></div>
+     <div class="grupo"><label>Estoque mínimo</label><input type="number" id="pEstMin" value="${p.estoqueMin||1}"></div>
+     <div class="grupo"><label>Localização</label><input id="pLocal" value="${p.localizacao||''}"></div></div>
+     <div class="grupo"><label>Fornecedor</label><select id="pForn"><option value="">—</option>${cache.fornecedores.map(f=>`<option value="${f.id}" ${p.fornecedorId===f.id?'selected':''}>${f.nome}</option>`).join('')}</select></div>
+     <div class="grupo"><label>Descrição</label><textarea id="pDesc" rows="2">${p.descricao||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="salvarProduto('${id||''}')">Salvar</button>`);
+  calcMargem();
+}
+function calcMargem(){const c=toCent($('pCusto').value),v=toCent($('pVenda').value);$('pMargem').value=c&&v?(((v-c)/c)*100).toFixed(1)+'%':'';}
+async function salvarProduto(id){
+  const nome=$('pNome').value.trim();
+  if(!nome){msg('Nome é obrigatório','err');return;}
+  const obj={id:id||novoId(),codigo:id?(await dbGet('produtos',id)).codigo:await proximoCodigo('produtos','P'),nome,barras:$('pBarras').value,categoria:$('pCat').value,marca:$('pMarca').value,modelo:$('pModelo').value,custo:toCent($('pCusto').value),venda:toCent($('pVenda').value),estoque:parseInt($('pEstoque').value)||0,estoqueMin:parseInt($('pEstMin').value)||1,localizacao:$('pLocal').value,fornecedorId:$('pForn').value,descricao:$('pDesc').value,dataCadastro:agora(),foto:null};
+  await dbPut('produtos',obj);cache.produtos=await dbGetAll('produtos');fecharModal();renderProdutos();msg('Produto salvo');
+}
+async function excluirProduto(id){if(!confirmar('Excluir este produto? Movimentações de estoque serão preservadas.'))return;await dbDel('produtos',id);cache.produtos=await dbGetAll('produtos');renderProdutos();msg('Produto excluído','warn');}
+
+function renderEstoque(){
+  const total=cache.produtos.reduce((s,p)=>s+(p.custo*p.estoque),0);
+  const baixo=cache.produtos.filter(p=>p.estoque>0&&p.estoque<=p.estoqueMin).length;
+  const zero=cache.produtos.filter(p=>p.estoque<=0).length;
+  $('kpisEstoque').innerHTML=`<div class="kpi"><div class="lbl">Valor investido</div><div class="val">${fmtBRL(total)}</div></div><div class="kpi warn"><div class="lbl">Estoque baixo</div><div class="val">${baixo}</div></div><div class="kpi err"><div class="lbl">Sem estoque</div><div class="val">${zero}</div></div>`;
+  const sel=$('filtroMovProduto');sel.innerHTML='<option value="">Todos os produtos</option>'+cache.produtos.map(p=>`<option value="${p.id}">${p.nome}</option>`).join('');
+  renderMovEstoque();
+}
+function renderMovEstoque(){
+  const pid=$('filtroMovProduto').value,ini=$('movIni').value,fim=$('movFim').value;
+  let movs=cache.estoque.slice().sort((a,b)=>b.data.localeCompare(a.data));
+  if(pid)movs=movs.filter(m=>m.produtoId===pid);
+  if(ini)movs=movs.filter(m=>m.data.slice(0,10)>=ini);
+  if(fim)movs=movs.filter(m=>m.data.slice(0,10)<=fim);
+  $('listaMovEstoque').innerHTML=movs.length?`<table><tr><th>Data</th><th>Produto</th><th>Tipo</th><th>Qtd</th><th>Motivo</th><th>Origem</th></tr>
+    ${movs.map(m=>{const p=cache.produtos.find(x=>x.id===m.produtoId);return `<tr><td>${new Date(m.data).toLocaleString('pt-BR')}</td><td>${p?p.nome:'?'}</td><td>${m.tipo==='entrada'?'<span class="badge bg-ok">Entrada</span>':'<span class="badge bg-err">Saída</span>'}</td><td>${m.tipo==='entrada'?'+':'-'}${m.qtd}</td><td>${m.motivo||''}</td><td>${m.origem||''}</td></tr>`;}).join('')}</table>`:'<p style="color:var(--txt2)">Sem movimentações.</p>';
+}
+async function registrarMovEstoque(produtoId,tipo,qtd,motivo,origem){
+  const p=await dbGet('produtos',produtoId);if(!p)return;
+  if(tipo==='saida'&&p.estoque<qtd)throw new Error('Estoque insuficiente para '+p.nome);
+  p.estoque+=tipo==='entrada'?qtd:-qtd;
+  await dbPut('produtos',p);
+  await dbPut('estoque',{id:novoId(),produtoId,tipo,qtd,motivo,origem,data:agora()});
+  cache.produtos=await dbGetAll('produtos');cache.estoque=await dbGetAll('estoque');
+}
+function abrirMovEstoque(produtoId){
+  abrirModal('Movimentar estoque',
+    `<div class="grupo"><label>Produto</label><select id="mvProd">${cache.produtos.map(p=>`<option value="${p.id}" ${p.id===produtoId?'selected':''}>${p.nome} (${p.estoque})</option>`).join('')}</select></div>
+     <div class="row"><div class="grupo"><label>Tipo</label><select id="mvTipo"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="ajuste">Ajuste (define qtd)</option></select></div>
+     <div class="grupo"><label>Quantidade</label><input type="number" id="mvQtd" value="1" min="1"></div></div>
+     <div class="grupo"><label>Motivo</label><input id="mvMotivo" placeholder="Compra, perda, ajuste..."></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarMovEstoque()">Confirmar</button>`);
+}
+async function salvarMovEstoque(){
+  const pid=$('mvProd').value,tipo=$('mvTipo').value,qtd=parseInt($('mvQtd').value);
+  if(!qtd||qtd<1){msg('Quantidade inválida','err');return;}
+  if(tipo==='ajuste'){const p=await dbGet('produtos',pid);const dif=qtd-p.estoque;if(dif===0){fecharModal();return;}await registrarMovEstoque(pid,dif>0?'entrada':'saida',Math.abs(dif),$('mvMotivo').value||'Ajuste','manual');}
+  else{try{await registrarMovEstoque(pid,tipo,qtd,$('mvMotivo').value||'','manual');}catch(e){msg(e.message,'err');return;}}
+  fecharModal();renderProdutos();renderEstoque();msg('Estoque atualizado');
+}
+
+function renderServicos(){
+  $('listaServicos').innerHTML=cache.servicos.length?`<table><tr><th>Nome</th><th>Categoria</th><th>Preço</th><th>Prazo</th><th>Garantia</th><th>Ações</th></tr>
+    ${cache.servicos.map(s=>`<tr><td>${s.nome}</td><td>${s.categoria||''}</td><td>${fmtBRL(s.preco)}</td><td>${s.prazo||''}</td><td>${s.garantia||''}</td>
+    <td><button class="btn-sm btn-sec" onclick="abrirServico('${s.id}')">Editar</button><button class="btn-sm btn-err" onclick="excluirServico('${s.id}')">Excluir</button></td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Nenhum serviço cadastrado.</p>';
+}
+async function abrirServico(id){
+  const s=id?await dbGet('servicos',id):{};
+  abrirModal(id?'Editar serviço':'Novo serviço',
+    `<div class="row"><div class="grupo"><label>Nome*</label><input id="sNome" value="${s.nome||''}"></div><div class="grupo"><label>Categoria</label><input id="sCat" value="${s.categoria||''}" placeholder="Celulares / Computadores"></div></div>
+     <div class="row"><div class="grupo"><label>Preço sugerido (R$)</label><input type="number" step="0.01" id="sPreco" value="${s.preco?fromCent(s.preco):''}"></div>
+     <div class="grupo"><label>Prazo estimado</label><input id="sPrazo" value="${s.prazo||''}" placeholder="ex: 2 dias"></div>
+     <div class="grupo"><label>Garantia contratual</label><input id="sGarantia" value="${s.garantia||''}" placeholder="ex: 90 dias"></div></div>
+     <div class="grupo"><label>Descrição</label><textarea id="sDesc" rows="2">${s.descricao||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarServico('${id||''}')">Salvar</button>`);
+}
+async function salvarServico(id){const nome=$('sNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('servicos',id)).codigo:await proximoCodigo('servicos','S'),nome,categoria:$('sCat').value,preco:toCent($('sPreco').value),prazo:$('sPrazo').value,garantia:$('sGarantia').value,descricao:$('sDesc').value};await dbPut('servicos',obj);cache.servicos=await dbGetAll('servicos');fecharModal();renderServicos();msg('Serviço salvo');}
+async function excluirServico(id){if(!confirmar('Excluir serviço?'))return;await dbDel('servicos',id);cache.servicos=await dbGetAll('servicos');renderServicos();msg('Serviço excluído','warn');}
+
+function renderFornecedores(){
+  $('listaFornecedores').innerHTML=cache.fornecedores.length?`<table><tr><th>Código</th><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>Cidade</th><th>Ações</th></tr>
+    ${cache.fornecedores.map(f=>`<tr><td>${f.codigo}</td><td>${f.nome}</td><td>${f.cnpj||''}</td><td>${f.telefone||''}</td><td>${f.cidade||''}</td>
+    <td><button class="btn-sm btn-sec" onclick="abrirFornecedor('${f.id}')">Editar</button><button class="btn-sm btn-err" onclick="excluirFornecedor('${f.id}')">Excluir</button></td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Nenhum fornecedor.</p>';
+}
+async function abrirFornecedor(id){
+  const f=id?await dbGet('fornecedores',id):{};
+  abrirModal(id?'Editar fornecedor':'Novo fornecedor',
+    `<div class="row"><div class="grupo"><label>Nome/Razão social*</label><input id="fNome" value="${f.nome||''}"></div><div class="grupo"><label>CNPJ/CPF</label><input id="fCnpj" value="${f.cnpj||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Telefone</label><input id="fTel" value="${f.telefone||''}"></div>
+     <div class="grupo"><label>WhatsApp</label><input id="fZap" value="${f.whatsapp||''}"></div>
+     <div class="grupo"><label>E-mail</label><input id="fEmail" value="${f.email||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Cidade</label><input id="fCidade" value="${f.cidade||''}"></div><div class="grupo"><label>Estado</label><input id="fEstado" value="${f.estado||''}"></div></div>
+     <div class="grupo"><label>Endereço</label><input id="fEnd" value="${f.endereco||''}"></div>
+     <div class="grupo"><label>Observações</label><textarea id="fObs" rows="2">${f.observacoes||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarFornecedor('${id||''}')">Salvar</button>`);
+}
+async function salvarFornecedor(id){const nome=$('fNome').value.trim();if(!nome){msg('Nome obrigatório','err');return;}const obj={id:id||novoId(),codigo:id?(await dbGet('fornecedores',id)).codigo:await proximoCodigo('fornecedores','F'),nome,cnpj:$('fCnpj').value,telefone:$('fTel').value,whatsapp:$('fZap').value,email:$('fEmail').value,cidade:$('fCidade').value,estado:$('fEstado').value,endereco:$('fEnd').value,observacoes:$('fObs').value};await dbPut('fornecedores',obj);cache.fornecedores=await dbGetAll('fornecedores');fecharModal();renderFornecedores();msg('Fornecedor salvo');}
+async function excluirFornecedor(id){if(!confirmar('Excluir fornecedor?'))return;await dbDel('fornecedores',id);cache.fornecedores=await dbGetAll('fornecedores');renderFornecedores();msg('Fornecedor excluído','warn');}
+
+function renderPDV(){preencherSelectClientes();renderCarrinho();renderPagamentosPDV();renderVendas();}
+function buscarProdutoPDV(){const q=$('pdvBusca').value.trim().toLowerCase();if(!q){$('pdvResultados').innerHTML='';return;}const res=cache.produtos.filter(p=>String(p.barras||'').toLowerCase()===q||p.nome.toLowerCase().includes(q)||p.codigo.toLowerCase()===q);$('pdvResultados').innerHTML=res.length?`<table>${res.slice(0,6).map(p=>`<tr><td>${p.nome}</td><td>${fmtBRL(p.venda)}</td><td>Estoque: ${p.estoque}</td><td><button class="btn-sm btn" onclick="addCarrinho('${p.id}','produto')">+ Adicionar</button></td></tr>`).join('')}</table>`:'<p style="color:var(--txt2);font-size:12px">Nenhum produto encontrado.</p>';}
+function addCarrinho(id,tipo){const lista=tipo==='produto'?cache.produtos:cache.servicos;const item=lista.find(x=>x.id===id);if(!item)return;const ex=carrinho.find(c=>c.id===id&&c.tipo===tipo);if(ex)ex.qtd++;else carrinho.push({id,tipo,nome:item.nome,preco:tipo==='produto'?item.venda:item.preco,qtd:1});renderCarrinho();}
+function adicionarServicoPDV(){if(!cache.servicos.length){msg('Nenhum serviço cadastrado','err');return;}abrirModal('Adicionar serviço',`<div class="grupo"><label>Serviço</label><select id="srvSel">${cache.servicos.map(s=>`<option value="${s.id}">${s.nome} — ${fmtBRL(s.preco)}</option>`).join('')}</select></div>`,`<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="addCarrinho($('srvSel').value,'servico');fecharModal();">Adicionar</button>`);}
+function renderCarrinho(){$('carrinho').innerHTML=carrinho.length?carrinho.map((c,i)=>`<div class="carrinho-item"><div style="flex:1;min-width:120px"><b>${c.nome}</b><br><small>${fmtBRL(c.preco)} un.</small></div><input type="number" min="1" value="${c.qtd}" onchange="alterarQtd(${i},this.value)"><b style="min-width:80px;text-align:right">${fmtBRL(c.preco*c.qtd)}</b><button class="btn-sm btn-err" onclick="removerItem(${i})">✕</button></div>`).join(''):'<p style="color:var(--txt2);font-size:12px">Carrinho vazio.</p>';calcPDV();}
+function alterarQtd(i,v){carrinho[i].qtd=Math.max(1,parseInt(v)||1);renderCarrinho();}
+function removerItem(i){carrinho.splice(i,1);renderCarrinho();}
+function limparCarrinho(){carrinho=[];pagamentosPDV=[];renderCarrinho();renderPagamentosPDV();}
+function calcPDV(){const sub=carrinho.reduce((s,c)=>s+c.preco*c.qtd,0);const desc=toCent($('pdvDesconto').value),acr=toCent($('pdvAcrescimo').value);const total=Math.max(0,sub-desc+acr);const pago=pagamentosPDV.reduce((s,p)=>s+p.valor,0);$('pdvSubtotal').textContent=fmtBRL(sub);$('pdvTotal').textContent=fmtBRL(total);$('pdvPago').textContent=fmtBRL(pago);$('pdvFalta').textContent=fmtBRL(Math.max(0,total-pago));return{sub,desc,acr,total,pago};}
+function addPagamento(){pagamentosPDV.push({forma:'Dinheiro',valor:0});renderPagamentosPDV();}
+function renderPagamentosPDV(){$('pagamentos').innerHTML=pagamentosPDV.map((p,i)=>`<div class="row" style="margin-bottom:6px"><select onchange="pagamentosPDV[${i}].forma=this.value">${['Dinheiro','PIX','Cartão de débito','Cartão de crédito','Outros'].map(f=>`<option ${p.forma===f?'selected':''}>${f}</option>`).join('')}</select><input type="number" step="0.01" placeholder="Valor" value="${p.valor?fromCent(p.valor):''}" onchange="pagamentosPDV[${i}].valor=toCent(this.value);calcPDV()"><button class="btn-sm btn-err" style="max-width:50px" onclick="pagamentosPDV.splice(${i},1);renderPagamentosPDV()">✕</button></div>`).join('');calcPDV();}
+async function finalizarVenda(){
+  if(!carrinho.length){msg('Carrinho vazio','err');return;}
+  const {sub,desc,acr,total,pago}=calcPDV();
+  const aPrazo=$('pdvAPrazo').checked;
+  if(!aPrazo && pago<total){msg('Valor pago insuficiente. Marque "a prazo" ou complete o pagamento.','err');return;}
+  if(aPrazo && !$('pdvCliente').value){msg('Venda a prazo exige cliente identificado','err');return;}
+  try{
+    for(const c of carrinho){if(c.tipo==='produto')await registrarMovEstoque(c.id,'saida',c.qtd,'Venda','venda');}
+    const venda={id:novoId(),codigo:await proximoCodigo('vendas','V'),clienteId:$('pdvCliente').value||null,itens:carrinho.map(c=>({...c})),subtotal:sub,desconto:desc,acrescimo:acr,total,pagamentos:pagamentosPDV.map(p=>({...p})),pago:Math.min(pago,total),aPrazo,status:aPrazo?'Pendente':'Pago',data:agora(),cancelada:false,usuario:usuarioLogado?usuarioLogado.usuario:null};
+    await dbPut('vendas',venda);cache.vendas=await dbGetAll('vendas');
+    if(pago>0)await dbPut('caixa',{id:novoId(),tipo:'entrada',valor:Math.min(pago,total),origem:'Venda #'+venda.codigo,motivo:'Recebimento de venda',data:agora()});
+    if(aPrazo && total-pago>0){const conta={id:novoId(),codigo:await proximoCodigo('receber','CR'),clienteId:venda.clienteId,descricao:'Venda #'+venda.codigo+' (a prazo)',valorOriginal:total,pago:Math.min(pago,total),dataLancamento:hoje(),vencimento:hoje(),status:'Pendente',origem:'venda'};await dbPut('receber',conta);cache.receber=await dbGetAll('receber');}
+    cache.caixa=await dbGetAll('caixa');
+    gerarReciboVenda(venda);
+    limparCarrinho();$('pdvAPrazo').checked=false;
+    renderVendas();renderPDV();msg('Venda finalizada: #'+venda.codigo);
+  }catch(e){msg('Erro: '+e.message,'err');}
+}
+function renderVendas(){
+  const lista=cache.vendas.slice().reverse().slice(0,20);
+  $('listaVendas').innerHTML=lista.length?`<table><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Total</th><th>Pago</th><th>Status</th><th>Ações</th></tr>
+    ${lista.map(v=>{const cl=cache.clientes.find(c=>c.id===v.clienteId);return `<tr><td>${v.codigo}</td><td>${new Date(v.data).toLocaleString('pt-BR')}</td><td>${cl?cl.nome:'—'}</td><td>${fmtBRL(v.total)}</td><td>${fmtBRL(v.pago)}</td><td>${v.cancelada?'<span class="badge bg-err">Cancelada</span>':statusBadge(v.status)}</td>
+    <td><button class="btn-sm btn-sec" onclick="gerarReciboVenda(cache.vendas.find(x=>x.id==='${v.id}'))">Recibo</button>${!v.cancelada?`<button class="btn-sm btn-err" onclick="cancelarVenda('${v.id}')">Cancelar</button>`:''}</td></tr>`;}).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem vendas.</p>';
+}
+async function cancelarVenda(id){
+  if(!confirmar('Cancelar esta venda? Estoque e financeiro serão estornados.'))return;
+  const v=await dbGet('vendas',id);if(v.cancelada){msg('Já cancelada','warn');return;}
+  try{
+    for(const c of v.itens){if(c.tipo==='produto')await registrarMovEstoque(c.id,'entrada',c.qtd,'Estorno venda','estorno');}
+    v.cancelada=true;v.status='Cancelado';v.canceladaEm=agora();
+    await dbPut('vendas',v);
+    if(v.pago>0)await dbPut('caixa',{id:novoId(),tipo:'saida',valor:v.pago,origem:'Estorno Venda #'+v.codigo,motivo:'Cancelamento',data:agora()});
+    cache.vendas=await dbGetAll('vendas');cache.caixa=await dbGetAll('caixa');
+    renderVendas();renderProdutos();msg('Venda cancelada e estornada','warn');
+  }catch(e){msg('Erro: '+e.message,'err');}
+}
+
+/* ============================================================
+   GERAÇÃO DE DOCUMENTOS EM PNG — LAYOUT PROFISSIONAL v1.6
+   Formato tipo cupom fiscal estruturado:
+   - Cabeçalho azul com logo + dados da empresa
+   - Faixa de título do documento
+   - Tabela de itens com cabeçalho azul, linhas listradas
+   - Box de TOTAL grande e destacado
+   - Rodapé azul com mensagem
+   ============================================================ */
+let logoCache=null;
+
+function carregarLogo(){
+  return new Promise(res=>{
+    if(!cache.config.logo){logoCache=null;res();return;}
+    if(logoCache && logoCache.src===cache.config.logo && logoCache.complete){res();return;}
+    logoCache=new Image();
+    logoCache.onload=()=>res();
+    logoCache.onerror=()=>{logoCache=null;res();};
+    logoCache.src=cache.config.logo;
+  });
+}
+
+/* Desenha o cabeçalho azul com logo e dados da empresa */
+function drawCabecalho(ctx, W, empresa){
+  const H=110;
+  const grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#08306b');grad.addColorStop(1,'#1976d2');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#c0c0c0';ctx.fillRect(0,H-3,W,3);
+
+  let xTxt=40;
+  if(logoCache && logoCache.naturalWidth>0){
+    const maxL=90,maxA=80;
+    const esc=Math.min(maxL/logoCache.naturalWidth,maxA/logoCache.naturalHeight);
+    const w=logoCache.naturalWidth*esc, h=logoCache.naturalHeight*esc;
+    ctx.drawImage(logoCache,30,(H-h)/2,w,h);
+    xTxt=30+w+18;
+  }
+  ctx.fillStyle='#ffffff';ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.font='bold 26px Arial';
+  ctx.fillText(empresa.nome||'SPEED TECH',xTxt,38);
+  ctx.font='13px Arial';ctx.fillStyle='#dbe7f7';
+  ctx.fillText(empresa.razao||'Assistência Técnica',xTxt,60);
+  ctx.font='11px Arial';ctx.fillStyle='#b8cbe6';
+  const linha2=[empresa.tel?'Tel: '+empresa.tel:'',empresa.endereco?empresa.endereco:''].filter(Boolean).join('  •  ');
+  ctx.fillText(linha2,xTxt,80);
+
+  // Selo à direita
+  ctx.fillStyle='rgba(255,255,255,0.14)';
+  ctx.fillRect(W-200,18,170,74);
+  ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.lineWidth=1;
+  ctx.strokeRect(W-200,18,170,74);
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';
+  ctx.font='bold 13px Arial';
+  ctx.fillText('SPEED TECH',W-115,38);
+  ctx.font='10px Arial';
+  ctx.fillText('ASSISTÊNCIA',W-115,56);
+  ctx.fillText('TÉCNICA',W-115,70);
+  ctx.font='9px Arial';ctx.fillStyle='#c0c0c0';
+  ctx.fillText('DESDE 2024',W-115,84);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  return H;
+}
+
+/* Faixa de título do documento (barra cheia azul) */
+function drawTitulo(ctx, W, y, titulo, numero){
+  ctx.fillStyle='#0d47a1';
+  ctx.fillRect(0,y,W,48);
+  ctx.fillStyle='#ffffff';
+  ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.font='bold 18px Arial';
+  ctx.fillText(titulo,40,y+24);
+  ctx.textAlign='right';
+  ctx.font='bold 16px Arial';
+  ctx.fillText(numero,W-40,y+24);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  return y+48;
+}
+
+/* Linha de informação no formato: LABEL (cinza) | valor (preto) */
+function drawInfo(ctx, x, y, label, valor, largura){
+  ctx.fillStyle='#888';ctx.font='bold 10px Arial';
+  ctx.fillText(label.toUpperCase(),x,y);
+  ctx.fillStyle='#1a1a1a';ctx.font='13px Arial';
+  const maxL=largura||ctx.measureText(label).width+180;
+  const txt=String(valor||'—');
+  // limitar se muito grande
+  let cortado=txt;
+  while(ctx.measureText(cortado).width>maxL && cortado.length>3){
+    cortado=cortado.slice(0,-4)+'...';
+  }
+  ctx.fillText(cortado,x,y+16);
+}
+
+/* Tabela de itens com cabeçalho azul e linhas listradas */
+function drawTabela(ctx, x, y, W, colunas, itens){
+  // Cabeçalho
+  ctx.fillStyle='#0d47a1';
+  ctx.fillRect(x,y,W-x*2,32);
+  ctx.fillStyle='#ffffff';ctx.font='bold 11px Arial';
+  ctx.textBaseline='middle';
+  colunas.forEach(c=>ctx.fillText(c.titulo,x+c.x+10,y+16));
+  y+=32;
+  // Linhas
+  ctx.font='12px Arial';
+  itens.forEach((item,idx)=>{
+    ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';
+    ctx.fillRect(x,y,W-x*2,30);
+    ctx.strokeStyle='#e0e0e0';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,y+30);ctx.lineTo(W-x,y+30);ctx.stroke();
+    ctx.fillStyle='#1a1a1a';
+    ctx.textBaseline='middle';
+    colunas.forEach(c=>{
+      let v=String(item[c.key]||'');
+      if(c.max){while(ctx.measureText(v).width>c.max && v.length>3)v=v.slice(0,-4)+'...';}
+      ctx.fillText(v,x+c.x+10,y+15);
+    });
+    y+=30;
+  });
+  ctx.textBaseline='alphabetic';
+  return y;
+}
+
+/* Box de TOTAL destacado */
+function drawTotal(ctx, W, y, label, valor){
+  ctx.fillStyle='#0d47a1';
+  ctx.fillRect(W-320,y,280,60);
+  ctx.fillStyle='#c0c0c0';ctx.fillRect(W-320,y,4,60);
+  ctx.fillStyle='#dbe7f7';ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.font='bold 12px Arial';
+  ctx.fillText(label,W-300,y+22);
+  ctx.fillStyle='#ffffff';ctx.font='bold 24px Arial';
+  ctx.fillText(valor,W-300,y+44);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  return y+70;
+}
+
+/* Rodapé azul */
+function drawRodape(ctx, W, H, empresa){
+  ctx.fillStyle='#08306b';ctx.fillRect(0,H-55,W,55);
+  ctx.fillStyle='#c0c0c0';ctx.fillRect(0,H-57,W,2);
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='12px Arial';
+  ctx.fillText(empresa.rodape||'Obrigado pela preferência!',W/2,H-33);
+  ctx.font='9px Arial';ctx.fillStyle='#c0c0c0';
+  ctx.fillText('SPEED TECH — Emitido em '+new Date().toLocaleString('pt-BR'),W/2,H-14);
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+}
+
+/* Constrói o PNG conforme o tipo */
+async function exportarPNG(tipo, dados, nomeArquivo){
+  try{
+    await carregarLogo();
+    const W=820;
+    const M=40; // margem lateral
+
+    // Calcula altura conforme o tipo
+    let altura=400;
+    if(tipo==='recibo')altura=Math.max(600, 420+dados.venda.itens.length*30+180);
+    else if(tipo==='orcamento')altura=Math.max(650, 520+dados.orc.itens.length*0+220);
+    else if(tipo==='os')altura=Math.max(820, 660+Math.ceil((dados.os.defeito||'').length/60)*18*2);
+    else if(tipo==='comprovante')altura=560;
+
+    const canvas=document.createElement('canvas');
+    const scale=2;
+    canvas.width=W*scale;canvas.height=altura*scale;
+    const ctx=canvas.getContext('2d');
+    ctx.scale(scale,scale);
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,altura);
+
+    let y=0;
+    // Cabeçalho
+    y=drawCabecalho(ctx,W,cache.config);
+
+    // Faixa de título
+    const numDoc=(dados.venda&&dados.venda.codigo)||(dados.orc&&dados.orc.codigo)||(dados.os&&dados.os.codigo)||(dados.conta&&dados.conta.codigo)||'';
+    y=drawTitulo(ctx,W,y,dados.titulo||'DOCUMENTO',numDoc);
+
+    // Bloco de infos (fundo suave)
+    y+=16;
+    ctx.fillStyle='#f5f8fc';ctx.fillRect(0,y-8,W,altura-y-60);
+    ctx.strokeStyle='#e3eaf5';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,y-8);ctx.lineTo(W,y-8);ctx.stroke();
+
+    const colW=(W-M*2-20)/2;
+
+    if(tipo==='recibo'){
+      drawInfo(ctx,M,y,'Data de emissão',new Date(dados.venda.data).toLocaleString('pt-BR'),colW-20);
+      drawInfo(ctx,M+colW+20,y,'Cliente',dados.cliente?dados.cliente.nome:'Não identificado',colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Status da venda',dados.venda.status||'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Pago / Total',fmtBRL(dados.venda.pago)+' / '+fmtBRL(dados.venda.total),colW-20);
+      y+=50;
+
+      // Tabela de itens
+      const itens=dados.venda.itens.map(i=>({desc:i.nome,qtd:i.qtd,unit:fmtBRL(i.preco),sub:fmtBRL(i.preco*i.qtd)}));
+      y=drawTabela(ctx,M,y,W,[
+        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},
+        {titulo:'QTD',key:'qtd',x:W-M*2-260,max:50},
+        {titulo:'V. UNIT.',key:'unit',x:W-M*2-190,max:80},
+        {titulo:'SUBTOTAL',key:'sub',x:W-M*2-100,max:100}
+      ],itens);
+      y+=20;
+
+      // Pagamentos
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
+      ctx.fillText('FORMAS DE PAGAMENTO',M,y+10);y+=24;
+      ctx.font='12px Arial';ctx.fillStyle='#333';
+      dados.venda.pagamentos.forEach(p=>{
+        ctx.fillStyle='#555';ctx.font='11px Arial';
+        ctx.fillText(p.forma,M,y);
+        ctx.fillStyle='#1a1a1a';ctx.font='bold 12px Arial';
+        ctx.textAlign='right';ctx.fillText(fmtBRL(p.valor),W-M,y);ctx.textAlign='left';
+        y+=20;
+      });
+      y+=10;
+
+      // Total
+      y=drawTotal(ctx,W,y,'VALOR TOTAL',fmtBRL(dados.venda.total));
+    }
+
+    else if(tipo==='orcamento'){
+      drawInfo(ctx,M,y,'Cliente',dados.cliente?dados.cliente.nome:'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Data / Validade',new Date(dados.orc.data).toLocaleDateString('pt-BR')+' / '+(dados.orc.validade?new Date(dados.orc.validade+'T00:00:00').toLocaleDateString('pt-BR'):'—'),colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Status',dados.orc.status||'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Convertido',dados.orc.convertido?'Sim':'Não',colW-20);
+      y+=50;
+
+      // Itens / descrição
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
+      ctx.fillText('DESCRIÇÃO DOS ITENS / SERVIÇOS',M,y+10);
+      y+=24;
+      ctx.fillStyle='#ffffff';ctx.fillRect(M,y,W-M*2,0);
+      ctx.strokeStyle='#e0e0e0';ctx.lineWidth=1;
+      const itensOrc=String(dados.orc.itens||'').split('\n').filter(l=>l.trim());
+      itensOrc.forEach((linha,idx)=>{
+        ctx.fillStyle=idx%2?'#f8fafc':'#ffffff';
+        ctx.fillRect(M,y,W-M*2,30);
+        ctx.fillStyle='#1a1a1a';ctx.font='12px Arial';
+        // quebra
+        let texto=linha;
+        while(ctx.measureText(texto).width>W-M*2-30 && texto.length>3){
+          texto=texto.slice(0,-4)+'...';
+        }
+        ctx.textBaseline='middle';
+        ctx.fillText(texto,M+10,y+15);
+        ctx.textBaseline='alphabetic';
+        y+=30;
+      });
+      y+=20;
+
+      // Total
+      y=drawTotal(ctx,W,y,'VALOR TOTAL DO ORÇAMENTO',fmtBRL(dados.orc.total));
+
+      if(dados.orc.observacoes){
+        y+=6;
+        ctx.fillStyle='#555';ctx.font='11px Arial';
+        ctx.fillText('Observações: '+dados.orc.observacoes,M,y);
+        y+=20;
+      }
+    }
+
+    else if(tipo==='os'){
+      drawInfo(ctx,M,y,'OS',dados.os.codigo,colW-20);
+      drawInfo(ctx,M+colW+20,y,'Status',dados.os.status||'—',colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Cliente',dados.cliente?dados.cliente.nome:'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Telefone',dados.cliente?dados.cliente.telefone||'—':'—',colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Equipamento',`${dados.os.equipamento||''} ${dados.os.marca||''} ${dados.os.modelo||''}`.trim()||'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Série / IMEI',dados.os.serie||'—',colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Acessórios',dados.os.acessorios||'—',W-M*2);
+      y+=50;
+      // Defeito relatado
+      ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
+      ctx.fillText('DEFEITO RELATADO',M,y);
+      y+=18;
+      ctx.fillStyle='#333';ctx.font='12px Arial';
+      const palavras=String(dados.os.defeito||'').split(' ');
+      let linha='';
+      palavras.forEach(p=>{
+        const teste=linha?linha+' '+p:p;
+        if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(linha,M,y);y+=18;linha=p;}else linha=teste;
+      });
+      if(linha){ctx.fillText(linha,M,y);y+=18;}
+      y+=10;
+      // Diagnóstico
+      if(dados.os.diagnostico){
+        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
+        ctx.fillText('DIAGNÓSTICO TÉCNICO',M,y);y+=18;
+        ctx.fillStyle='#333';ctx.font='12px Arial';
+        const pal2=String(dados.os.diagnostico||'').split(' ');
+        let l2='';
+        pal2.forEach(p=>{
+          const teste=l2?l2+' '+p:p;
+          if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(l2,M,y);y+=18;l2=p;}else l2=teste;
+        });
+        if(l2){ctx.fillText(l2,M,y);y+=18;}
+        y+=10;
+      }
+      // Tabela valores
+      const linhasValores=[
+        {desc:'Serviços',unit:'',sub:fmtBRL(dados.os.valorServico||0)},
+        {desc:'Peças',unit:'',sub:fmtBRL(dados.os.valorPecas||0)},
+        {desc:'Desconto',unit:'',sub:'- '+fmtBRL(dados.os.desconto||0)},
+        {desc:'Entrada',unit:'',sub:fmtBRL(dados.os.entrada||0)},
+        {desc:'Saldo',unit:'',sub:fmtBRL((dados.os.total||0)-(dados.os.entrada||0))}
+      ];
+      y=drawTabela(ctx,M,y,W,[
+        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:340},
+        {titulo:'',key:'unit',x:W-M*2-160,max:50},
+        {titulo:'VALOR',key:'sub',x:W-M*2-110,max:110}
+      ],linhasValores);
+      y+=20;
+      y=drawTotal(ctx,W,y,'VALOR TOTAL',fmtBRL(dados.os.total||0));
+      // Prazo / Garantia
+      drawInfo(ctx,M,y,'Prazo estimado',dados.os.prazo||'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Garantia contratual',dados.os.garantia||'—',colW-20);
+      y+=50;
+      if(dados.os.observacoes){
+        ctx.fillStyle='#0d47a1';ctx.font='bold 12px Arial';
+        ctx.fillText('OBSERVAÇÕES',M,y);y+=18;
+        ctx.fillStyle='#333';ctx.font='12px Arial';
+        const pal3=String(dados.os.observacoes||'').split(' ');
+        let l3='';
+        pal3.forEach(p=>{
+          const teste=l3?l3+' '+p:p;
+          if(ctx.measureText(teste).width>W-M*2-10){ctx.fillText(l3,M,y);y+=18;l3=p;}else l3=teste;
+        });
+        if(l3){ctx.fillText(l3,M,y);y+=18;}
+      }
+      // Assinatura
+      y+=26;
+      ctx.strokeStyle='#333';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(M+240,y);ctx.stroke();
+      ctx.fillStyle='#555';ctx.font='10px Arial';
+      ctx.fillText('Assinatura do cliente',M,y+14);
+    }
+
+    else if(tipo==='comprovante'){
+      drawInfo(ctx,M,y,'Documento',dados.conta.codigo,colW-20);
+      drawInfo(ctx,M+colW+20,y,'Status',dados.conta.status,colW-20);
+      y+=50;
+      drawInfo(ctx,M,y,'Descrição',dados.conta.descricao,W-M*2);
+      y+=50;
+      if(dados.cliente)drawInfo(ctx,M,y,'Cliente',dados.cliente.nome,W-M*2);
+      y+=50;
+      drawInfo(ctx,M,y,'Vencimento',dados.conta.vencimento?new Date(dados.conta.vencimento+'T00:00:00').toLocaleDateString('pt-BR'):'—',colW-20);
+      drawInfo(ctx,M+colW+20,y,'Pago',fmtBRL(dados.conta.pago||0),colW-20);
+      y+=50;
+
+      // Tabela de valores
+      const vals=[
+        {desc:'Valor original',sub:fmtBRL(dados.conta.valorOriginal)},
+        {desc:'Valor pago',sub:fmtBRL(dados.conta.pago||0)},
+        {desc:'Saldo devedor',sub:fmtBRL(dados.conta.valorOriginal-(dados.conta.pago||0))}
+      ];
+      y=drawTabela(ctx,M,y,W,[
+        {titulo:'DESCRIÇÃO',key:'desc',x:0,max:400},
+        {titulo:'VALOR',key:'sub',x:W-M*2-150,max:150}
+      ],vals);
+      y+=20;
+      y=drawTotal(ctx,W,y,'SALDO',fmtBRL(dados.conta.valorOriginal-(dados.conta.pago||0)));
+    }
+
+    // Rodapé
+    drawRodape(ctx,W,altura,cache.config);
+
+    // Download
+    canvas.toBlob(b=>{
+      if(!b){msg('Falha ao gerar PNG','err');return;}
+      const url=URL.createObjectURL(b);
+      const a=document.createElement('a');
+      a.href=url;a.download=nomeArquivo+'.png';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+      msg('✅ PNG baixado: '+nomeArquivo+'.png','ok');
+    },'image/png');
+  }catch(e){
+    console.error(e);
+    msg('Erro ao gerar PNG: '+e.message,'err');
+  }
+}
+
+function imprimirDoc(id){
+  const w=window.open('','_blank');
+  if(!w){msg('Bloqueador de pop-up impediu a impressão','err');return;}
+  const html=$(id).outerHTML;
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Documento</title>
+    <style>body{margin:0;padding:0;font-family:Arial,sans-serif;background:#fff}${document.querySelector('style').innerHTML}@page{margin:10mm}</style></head><body>${html}</body></html>`);
+  w.document.close();setTimeout(()=>w.print(),400);
+}
+function botoesDoc(tipo,dados,nomeArquivo,msgWhats,tel){
+  const t=(tel||'').replace(/\D/g,'');
+  const msgEnc=encodeURIComponent(msgWhats);
+  const dadosJson=encodeURIComponent(JSON.stringify({tipo,dados,nomeArquivo}));
+  return `
+    <button class="btn-sec" onclick="fecharModal()">Fechar</button>
+    <button class="btn" onclick="executarPNG('${dadosJson}')">🖼️ Baixar PNG</button>
+    <button class="btn" onclick="imprimirDoc('docPrint')">🖨️ Imprimir / PDF</button>
+    <button class="btn-ok" onclick="enviarWhats('${msgEnc}','${t}')">💬 WhatsApp</button>`;
+}
+async function executarPNG(dadosJson){
+  try{
+    const {tipo,dados,nomeArquivo}=JSON.parse(decodeURIComponent(dadosJson));
+    await exportarPNG(tipo,dados,nomeArquivo);
+  }catch(e){msg('Erro: '+e.message,'err');}
+}
+function enviarWhats(msgEnc,tel){
+  let txt=msgEnc;
+  try{txt=decodeURIComponent(msgEnc);}catch(e){}
+  const t=(tel||'').replace(/\D/g,'');
+  const url=`https://wa.me/${t?('55'+t):''}?text=${encodeURIComponent(txt)}`;
+  window.open(url,'_blank');
+  msg('WhatsApp aberto. Confirme o envio no aplicativo.','warn');
+}
+
+function gerarReciboVenda(v){
+  const cl=cache.clientes.find(c=>c.id===v.clienteId);
+  const docHtml=`<div class="doc" id="docPrint">
+    <div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.razao||'Assistência Técnica'}</small><br>
+      <small>${cache.config.tel||''} ${cache.config.endereco?'• '+cache.config.endereco:''}</small></div></div>
+    <h3 style="text-align:center;margin:10px 0">RECIBO DE VENDA #${v.codigo}</h3>
+    <p><b>Data:</b> ${new Date(v.data).toLocaleString('pt-BR')}</p>
+    <p><b>Cliente:</b> ${cl?cl.nome:'Não identificado'}</p>
+    <table><tr><th>Item</th><th>Qtd</th><th>Unit.</th><th>Total</th></tr>
+    ${v.itens.map(i=>`<tr><td>${i.nome}</td><td>${i.qtd}</td><td>${fmtBRL(i.preco)}</td><td>${fmtBRL(i.preco*i.qtd)}</td></tr>`).join('')}
+    </table>
+    <p style="text-align:right;margin-top:8px">Subtotal: ${fmtBRL(v.subtotal)} | Desconto: ${fmtBRL(v.desconto)} | <b>Total: ${fmtBRL(v.total)}</b></p>
+    <p><b>Pagamentos:</b> ${v.pagamentos.map(p=>`${p.forma}: ${fmtBRL(p.valor)}`).join(' • ')}</p>
+    <p style="text-align:center;margin-top:20px;font-size:10px">${cache.config.rodape||''}</p>
+  </div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Recibo de Venda #${v.codigo}\nData: ${new Date(v.data).toLocaleString('pt-BR')}\nCliente: ${cl?cl.nome:'Não identificado'}\nTotal: ${fmtBRL(v.total)}\nPago: ${fmtBRL(v.pago)}\n\nObrigado pela preferência!`;
+  const dados={venda:v,cliente:cl,titulo:'RECIBO DE VENDA'};
+  abrirModal('Recibo de venda',docHtml,
+    botoesDoc('recibo',dados,'recibo_venda_'+v.codigo,msgWhats,cl?cl.telefone:''));
+}
+
+function renderOrcamentos(){
+  $('listaOrcamentos').innerHTML=cache.orcamentos.length?`<table><tr><th>Nº</th><th>Cliente</th><th>Total</th><th>Status</th><th>Validade</th><th>Ações</th></tr>
+    ${cache.orcamentos.slice().reverse().map(o=>{const cl=cache.clientes.find(c=>c.id===o.clienteId);return `<tr>
+    <td>${o.codigo}</td><td>${cl?cl.nome:'—'}</td><td>${fmtBRL(o.total)}</td><td>${statusBadge(o.status)}</td>
+    <td>${o.validade||''}</td>
+    <td><button class="btn-sm btn-sec" onclick="verDocOrcamento('${o.id}')">Doc</button>
+    <button class="btn-sm btn-ok" onclick="converterOrcamento('${o.id}','os')">→ OS</button>
+    <button class="btn-sm btn-ok" onclick="converterOrcamento('${o.id}','venda')">→ Venda</button>
+    <button class="btn-sm btn-err" onclick="excluirOrcamento('${o.id}')">Excluir</button></td></tr>`;}).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem orçamentos.</p>';
+}
+function abrirOrcamento(id){
+  abrirModal('Novo orçamento',
+    `<div class="grupo"><label>Cliente</label><select id="orcCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}</select></div>
+     <div class="grupo"><label>Descrição dos itens/serviços</label><textarea id="orcItens" rows="3" placeholder="Descreva produtos e serviços"></textarea></div>
+     <div class="row"><div class="grupo"><label>Valor total (R$)</label><input type="number" step="0.01" id="orcValor"></div>
+     <div class="grupo"><label>Validade</label><input type="date" id="orcValidade"></div>
+     <div class="grupo"><label>Status</label><select id="orcStatus"><option>Em elaboração</option><option>Enviado</option><option>Aguardando aprovação</option><option>Aprovado</option><option>Rejeitado</option><option>Cancelado</option></select></div></div>
+     <div class="grupo"><label>Observações</label><textarea id="orcObs" rows="2"></textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="salvarOrcamento()">Salvar</button>`);
+}
+async function salvarOrcamento(){
+  const valor=toCent($('orcValor').value);
+  if(!valor){msg('Informe o valor','err');return;}
+  const obj={id:novoId(),codigo:await proximoCodigo('orcamentos','ORC'),clienteId:$('orcCliente').value||null,itens:$('orcItens').value,total:valor,validade:$('orcValidade').value,status:$('orcStatus').value,observacoes:$('orcObs').value,data:agora(),convertido:false};
+  await dbPut('orcamentos',obj);cache.orcamentos=await dbGetAll('orcamentos');
+  fecharModal();renderOrcamentos();msg('Orçamento salvo');
+}
+function verDocOrcamento(id){
+  const o=cache.orcamentos.find(x=>x.id===id);const cl=cache.clientes.find(c=>c.id===o.clienteId);
+  const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.tel||''}</small></div></div>
+      <h3 style="text-align:center">ORÇAMENTO #${o.codigo}</h3>
+      <p><b>Cliente:</b> ${cl?cl.nome:'—'} | <b>Data:</b> ${new Date(o.data).toLocaleDateString('pt-BR')} | <b>Validade:</b> ${o.validade||'—'}</p>
+      <p><b>Itens:</b><br>${(o.itens||'').replace(/\n/g,'<br>')}</p>
+      <p style="font-size:16px;text-align:right"><b>Total: ${fmtBRL(o.total)}</b></p>
+      <p style="font-size:11px">${o.observacoes||''}</p>
+      <p style="text-align:center;font-size:10px;margin-top:20px">${cache.config.rodape||''}</p></div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Orçamento #${o.codigo}\nData: ${new Date(o.data).toLocaleDateString('pt-BR')}\nValidade: ${o.validade||'—'}\nItens: ${(o.itens||'').replace(/\n/g,' | ')}\nTotal: ${fmtBRL(o.total)}\n\nAguardo seu retorno.`;
+  const dados={orc:o,cliente:cl,titulo:'ORÇAMENTO'};
+  abrirModal('Orçamento #'+o.codigo,docHtml,
+    botoesDoc('orcamento',dados,'orcamento_'+o.codigo,msgWhats,cl?cl.telefone:''));
+}
+async function converterOrcamento(id,tipo){
+  const o=await dbGet('orcamentos',id);
+  if(o.convertido){msg('Orçamento já convertido','warn');return;}
+  if(tipo==='os'){
+    const os={id:novoId(),codigo:await proximoCodigo('os','OS'),clienteId:o.clienteId,equipamento:'',marca:'',modelo:'',defeito:o.itens,diagnostico:'',status:'Aguardando avaliação',valorServico:o.total,valorPecas:0,desconto:0,total:o.total,entrada:0,prazo:'',garantia:'',data:agora(),historico:[]};
+    await dbPut('os',os);cache.os=await dbGetAll('os');
+  }else{
+    const venda={id:novoId(),codigo:await proximoCodigo('vendas','V'),clienteId:o.clienteId,itens:[{tipo:'servico',nome:'Orçamento #'+o.codigo,preco:o.total,qtd:1}],subtotal:o.total,desconto:0,acrescimo:0,total:o.total,pagamentos:[],pago:0,aPrazo:true,status:'Pendente',data:agora(),cancelada:false};
+    await dbPut('vendas',venda);cache.vendas=await dbGetAll('vendas');
+    await dbPut('receber',{id:novoId(),codigo:await proximoCodigo('receber','CR'),clienteId:o.clienteId,descricao:'Orçamento #'+o.codigo,valorOriginal:o.total,pago:0,dataLancamento:hoje(),vencimento:hoje(),status:'Pendente',origem:'orcamento'});
+    cache.receber=await dbGetAll('receber');
+  }
+  o.convertido=true;o.status='Aprovado';await dbPut('orcamentos',o);cache.orcamentos=await dbGetAll('orcamentos');
+  renderOrcamentos();msg('Orçamento convertido em '+tipo.toUpperCase());
+}
+async function excluirOrcamento(id){if(!confirmar('Excluir orçamento?'))return;await dbDel('orcamentos',id);cache.orcamentos=await dbGetAll('orcamentos');renderOrcamentos();msg('Excluído','warn');}
+
+function renderOS(){
+  $('listaOS').innerHTML=cache.os.length?`<table><tr><th>OS</th><th>Cliente</th><th>Equipamento</th><th>Defeito</th><th>Status</th><th>Total</th><th>Ações</th></tr>
+    ${cache.os.slice().reverse().map(o=>{const cl=cache.clientes.find(c=>c.id===o.clienteId);return `<tr>
+    <td>${o.codigo}</td><td>${cl?cl.nome:'—'}</td><td>${o.equipamento||''} ${o.marca||''}</td>
+    <td>${(o.defeito||'').slice(0,30)}</td><td>${statusBadge(o.status)}</td><td>${fmtBRL(o.total||0)}</td>
+    <td><button class="btn-sm btn-sec" onclick="abrirOS('${o.id}')">Editar</button>
+    <button class="btn-sm btn-sec" onclick="verDocOS('${o.id}')">Doc</button>
+    <button class="btn-sm btn-warn" onclick="abrirFichaInterna('${o.id}')">🔒 Ficha</button>
+    <button class="btn-sm btn-err" onclick="excluirOS('${o.id}')">Excluir</button></td></tr>`;}).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem OS.</p>';
+}
+function abrirOS(id){
+  const o=id?cache.os.find(x=>x.id===id):{};
+  abrirModal(id?'Editar OS #'+o.codigo:'Nova Ordem de Serviço',
+    `<div class="row"><div class="grupo"><label>Cliente*</label><select id="osCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}" ${o.clienteId===c.id?'selected':''}>${c.nome}</option>`).join('')}</select></div>
+     <div class="grupo"><label>Status</label><select id="osStatus">${['Aguardando avaliação','Em diagnóstico','Aguardando aprovação','Aguardando peça','Em manutenção','Pronto para retirada','Entregue','Cancelado'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
+     <div class="row"><div class="grupo"><label>Tipo de equipamento</label><select id="osTipo"><option ${o.equipamento==='Celular'?'selected':''}>Celular</option><option ${o.equipamento==='Computador'?'selected':''}>Computador</option></select></div>
+     <div class="grupo"><label>Marca</label><input id="osMarca" value="${o.marca||''}"></div>
+     <div class="grupo"><label>Modelo</label><input id="osModelo" value="${o.modelo||''}"></div></div>
+     <div class="row"><div class="grupo"><label>Nº de série / IMEI</label><input id="osSerie" value="${o.serie||''}"></div>
+     <div class="grupo"><label>Acessórios recebidos</label><input id="osAcess" value="${o.acessorios||''}"></div></div>
+     <div class="grupo"><label>Defeito relatado*</label><textarea id="osDefeito" rows="2">${o.defeito||''}</textarea></div>
+     <div class="grupo"><label>Diagnóstico técnico</label><textarea id="osDiag" rows="2">${o.diagnostico||''}</textarea></div>
+     <div class="row"><div class="grupo"><label>Valor serviços (R$)</label><input type="number" step="0.01" id="osVserv" value="${o.valorServico?fromCent(o.valorServico):''}"></div>
+     <div class="grupo"><label>Valor peças (R$)</label><input type="number" step="0.01" id="osVpec" value="${o.valorPecas?fromCent(o.valorPecas):''}"></div>
+     <div class="grupo"><label>Desconto (R$)</label><input type="number" step="0.01" id="osDesc" value="${o.desconto?fromCent(o.desconto):''}"></div>
+     <div class="grupo"><label>Entrada (R$)</label><input type="number" step="0.01" id="osEntrada" value="${o.entrada?fromCent(o.entrada):''}"></div></div>
+     <div class="row"><div class="grupo"><label>Prazo estimado</label><input id="osPrazo" value="${o.prazo||''}"></div>
+     <div class="grupo"><label>Garantia contratual</label><input id="osGarantia" value="${o.garantia||''}"></div></div>
+     <div class="grupo"><label>Observações ao cliente</label><textarea id="osObs" rows="2">${o.observacoes||''}</textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="salvarOS('${id||''}')">Salvar</button>`);
+}
+async function salvarOS(id){
+  if(!$('osCliente').value){msg('Selecione o cliente','err');return;}
+  if(!$('osDefeito').value.trim()){msg('Informe o defeito relatado','err');return;}
+  const vs=toCent($('osVserv').value),vp=toCent($('osVpec').value),d=toCent($('osDesc').value);
+  const total=Math.max(0,vs+vp-d);
+  const obj={id:id||novoId(),codigo:id?(cache.os.find(x=>x.id===id)).codigo:await proximoCodigo('os','OS'),clienteId:$('osCliente').value,status:$('osStatus').value,equipamento:$('osTipo').value,marca:$('osMarca').value,modelo:$('osModelo').value,serie:$('osSerie').value,acessorios:$('osAcess').value,defeito:$('osDefeito').value,diagnostico:$('osDiag').value,valorServico:vs,valorPecas:vp,desconto:d,total,entrada:toCent($('osEntrada').value),prazo:$('osPrazo').value,garantia:$('osGarantia').value,observacoes:$('osObs').value,data:id?(cache.os.find(x=>x.id===id)).data:agora()};
+  await dbPut('os',obj);cache.os=await dbGetAll('os');
+  fecharModal();renderOS();msg('OS salva');
+}
+async function excluirOS(id){if(!confirmar('Excluir OS? Pagamentos já realizados não serão apagados.'))return;await dbDel('os',id);cache.os=await dbGetAll('os');renderOS();msg('OS excluída','warn');}
+function verDocOS(id){
+  const o=cache.os.find(x=>x.id===id);const cl=cache.clientes.find(c=>c.id===o.clienteId);
+  const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.razao||''}</small><br><small>${cache.config.tel||''} ${cache.config.endereco?'• '+cache.config.endereco:''}</small></div></div>
+      <h3 style="text-align:center">ORDEM DE SERVIÇO #${o.codigo}</h3>
+      <p><b>Cliente:</b> ${cl?cl.nome:'—'} | <b>Tel:</b> ${cl?cl.telefone||'':''}</p>
+      <p><b>Equipamento:</b> ${o.equipamento||''} ${o.marca||''} ${o.modelo||''} | <b>Série/IMEI:</b> ${o.serie||'—'}</p>
+      <p><b>Acessórios:</b> ${o.acessorios||'—'}</p>
+      <p><b>Defeito relatado:</b> ${o.defeito||''}</p>
+      <p><b>Serviço/Diagnóstico:</b> ${o.diagnostico||''}</p>
+      <table><tr><th>Descrição</th><th>Valor</th></tr>
+      <tr><td>Serviços</td><td>${fmtBRL(o.valorServico||0)}</td></tr>
+      <tr><td>Peças</td><td>${fmtBRL(o.valorPecas||0)}</td></tr>
+      <tr><td>Desconto</td><td>- ${fmtBRL(o.desconto||0)}</td></tr>
+      <tr><th>Total</th><th>${fmtBRL(o.total||0)}</th></tr>
+      <tr><td>Entrada</td><td>${fmtBRL(o.entrada||0)}</td></tr>
+      <tr><td>Saldo</td><td>${fmtBRL((o.total||0)-(o.entrada||0))}</td></tr></table>
+      <p><b>Prazo:</b> ${o.prazo||'—'} | <b>Garantia:</b> ${o.garantia||'—'}</p>
+      <p><b>Status:</b> ${o.status}</p>
+      <p style="font-size:10px;margin-top:8px">${o.observacoes||''}</p>
+      <div class="assin">Assinatura do cliente</div>
+      <p style="text-align:center;font-size:9px;margin-top:14px">${cache.config.rodape||''}</p></div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — OS #${o.codigo}\nCliente: ${cl?cl.nome:'—'}\nEquipamento: ${o.equipamento||''} ${o.marca||''} ${o.modelo||''}\nDefeito: ${o.defeito||''}\nStatus: ${o.status}\nTotal: ${fmtBRL(o.total||0)}\nEntrada: ${fmtBRL(o.entrada||0)}\nSaldo: ${fmtBRL((o.total||0)-(o.entrada||0))}`;
+  const dados={os:o,cliente:cl,titulo:'ORDEM DE SERVIÇO'};
+  abrirModal('OS #'+o.codigo+' — Via do cliente',docHtml,
+    botoesDoc('os',dados,'os_'+o.codigo,msgWhats,cl?cl.telefone:''));
+}
+
+let padraoEstado={seq:[],desenhando:false};
+async function abrirFichaInterna(osId){
+  if(!adminLiberado){abrirLoginAdmin();msg('Faça login de administrador para acessar a ficha técnica interna','warn');return;}
+  const f=await dbGet('fichas',osId)||{id:osId,fotos:[],defeitos:{},obsTecnica:'',tipoBloqueio:'',acessoAutorizado:false,padraoSeq:[]};
+  padraoEstado={seq:(f.padraoSeq||[]).slice(),desenhando:false};
+  const defeitos=['Riscos','Trincas','Manchas','Tela quebrada','Tela descolada','Carcaça danificada','Oxidação aparente','Botões danificados','Conector danificado','Outros'];
+  const bloqueios=['PIN numérico','Senha alfanumérica','Padrão de desenho','Sem bloqueio','Não informado'];
+  abrirModal('🔒 FICHA TÉCNICA INTERNA — ACESSO RESTRITO',
+    `<div class="ficha-interna">
+      <h4>⚠ DADOS PRIVADOS — NÃO APARECEM NA VIA DO CLIENTE</h4>
+      <p style="font-size:11px;margin-bottom:8px">Esta ficha é separada logicamente dos dados públicos da OS. Nunca armazene PIN, senha ou padrão real.</p>
+      <div class="grupo"><label>Tipo de bloqueio</label>
+        <select id="fiBloqueio" onchange="togglePadrao()">${bloqueios.map(b=>`<option ${f.tipoBloqueio===b?'selected':''}>${b}</option>`).join('')}</select></div>
+      <div id="blocoPadrao" class="padrao-container">
+        <div style="position:relative">
+          <div class="padrao-grade" id="padraoGrade" onmousedown="padraoIniciar(event)" ontouchstart="padraoIniciar(event)">
+            <svg class="padrao-svg" id="padraoSvg"></svg>
+            ${[1,2,3,4,5,6,7,8,9].map(n=>`<div class="padrao-ponto" data-n="${n}" onclick="padraoClicar(${n})">${n}</div>`).join('')}
+          </div>
+        </div>
+        <div class="padrao-info">
+          <div style="font-size:12px;color:var(--txt2)">Sequência registrada:</div>
+          <div class="seq" id="padraoSeqTxt">—</div>
+          <div class="seq-num" id="padraoSeqNum">Clique/toque nos pontos na ordem desejada.</div>
+          <button class="btn-sec btn-sm" style="margin-top:8px" onclick="padraoLimpar()">Limpar padrão</button>
+          <div class="aviso">NÃO registre a senha real do cliente.</div>
+        </div>
+      </div>
+      <div class="grupo" style="margin-top:10px"><label>Cliente disponibilizou acesso / autorizou testes?</label>
+        <input type="checkbox" id="fiAcesso" ${f.acessoAutorizado?'checked':''} style="width:auto"></div>
+      <h4 style="margin-top:10px">Estado físico</h4>
+      <div class="checkbox-grid">${defeitos.map(d=>`<label style="font-weight:400;font-size:12px"><input type="checkbox" ${f.defeitos&&f.defeitos[d]?'checked':''} data-def="${d}" class="fiDef"> ${d}</label>`).join('')}</div>
+      <h4 style="margin-top:10px">Observações técnicas privadas</h4>
+      <textarea id="fiObs" rows="3">${f.obsTecnica||''}</textarea>
+      <h4 style="margin-top:10px">Fotografias internas</h4>
+      <input type="file" accept="image/*" multiple onchange="addFotosFicha('${osId}',this)">
+      <div id="fiFotos" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${(f.fotos||[]).map((ft,i)=>`<div style="position:relative"><img src="${ft}" style="width:80px;height:80px;object-fit:cover;border-radius:6px"><button class="btn-sm btn-err" style="position:absolute;top:-6px;right:-6px;padding:2px 6px" onclick="removerFotoFicha('${osId}',${i})">✕</button></div>`).join('')}
+      </div>
+    </div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Fechar</button>
+     <button class="btn" onclick="salvarFichaInterna('${osId}')">Salvar ficha</button>`);
+  togglePadrao();atualizarPadraoVisual();
+}
+function togglePadrao(){const bl=$('fiBloqueio')?$('fiBloqueio').value:'';const bloco=$('blocoPadrao');if(!bloco)return;bloco.style.display=(bl==='Padrão de desenho')?'flex':'none';}
+function padraoIniciar(ev){if(!$('fiBloqueio')||$('fiBloqueio').value!=='Padrão de desenho')return;padraoEstado.desenhando=true;}
+document.addEventListener('mouseup',()=>{padraoEstado.desenhando=false;});
+document.addEventListener('touchend',()=>{padraoEstado.desenhando=false;});
+function padraoClicar(n){
+  if(!$('fiBloqueio')||$('fiBloqueio').value!=='Padrão de desenho'){msg('Selecione "Padrão de desenho" no tipo de bloqueio.','warn');return;}
+  if(padraoEstado.seq.includes(n)){msg('Este ponto já está na sequência.','warn');return;}
+  padraoEstado.seq.push(n);atualizarPadraoVisual();
+}
+function padraoLimpar(){padraoEstado.seq=[];atualizarPadraoVisual();}
+function atualizarPadraoVisual(){
+  const grade=$('padraoGrade');if(!grade)return;
+  grade.querySelectorAll('.padrao-ponto').forEach(el=>{
+    const n=parseInt(el.dataset.n);el.classList.remove('ativo');
+    const old=el.querySelector('.ordem');if(old)old.remove();
+    if(padraoEstado.seq.includes(n)){el.classList.add('ativo');const idx=padraoEstado.seq.indexOf(n)+1;const badge=document.createElement('span');badge.className='ordem';badge.textContent=idx;el.appendChild(badge);}
+  });
+  const svg=$('padraoSvg');if(!svg)return;
+  const gradeRect=grade.getBoundingClientRect();
+  svg.setAttribute('width',gradeRect.width);svg.setAttribute('height',gradeRect.height);
+  svg.setAttribute('viewBox',`0 0 ${gradeRect.width} ${gradeRect.height}`);
+  svg.innerHTML='';
+  if(padraoEstado.seq.length>1){
+    for(let i=0;i<padraoEstado.seq.length-1;i++){
+      const a=grade.querySelector(`.padrao-ponto[data-n="${padraoEstado.seq[i]}"]`);
+      const b=grade.querySelector(`.padrao-ponto[data-n="${padraoEstado.seq[i+1]}"]`);
+      if(!a||!b)continue;
+      const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
+      const x1=ra.left-gradeRect.left+ra.width/2, y1=ra.top-gradeRect.top+ra.height/2;
+      const x2=rb.left-gradeRect.left+rb.width/2, y2=rb.top-gradeRect.top+rb.height/2;
+      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+      line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+      line.setAttribute('stroke','#1976d2');line.setAttribute('stroke-width','4');line.setAttribute('stroke-linecap','round');
+      svg.appendChild(line);
+    }
+  }
+  const seqTxt=$('padraoSeqTxt'),seqNum=$('padraoSeqNum');
+  if(seqTxt&&seqNum){
+    if(padraoEstado.seq.length===0){seqTxt.textContent='—';seqNum.textContent='Clique/toque nos pontos na ordem desejada.';}
+    else{seqTxt.textContent=padraoEstado.seq.join(' → ');
+      seqNum.textContent='1º: '+padraoEstado.seq[0]+(padraoEstado.seq[1]!==undefined?` | 2º: ${padraoEstado.seq[1]}`:'')+(padraoEstado.seq[2]!==undefined?` | 3º: ${padraoEstado.seq[2]}`:'')+(padraoEstado.seq.length>3?` | ... total ${padraoEstado.seq.length} pontos`:'');
+    }
+  }
+}
+async function addFotosFicha(osId,input){
+  const f=await dbGet('fichas',osId)||{id:osId,fotos:[],defeitos:{},obsTecnica:'',tipoBloqueio:'',acessoAutorizado:false,padraoSeq:[]};
+  for(const file of input.files){const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});f.fotos.push(data);}
+  await dbPut('fichas',f);abrirFichaInterna(osId);
+}
+async function removerFotoFicha(osId,i){if(!confirmar('Excluir esta fotografia?'))return;const f=await dbGet('fichas',osId);f.fotos.splice(i,1);await dbPut('fichas',f);abrirFichaInterna(osId);}
+async function salvarFichaInterna(osId){
+  const f=await dbGet('fichas',osId)||{id:osId,fotos:[]};
+  f.tipoBloqueio=$('fiBloqueio').value;f.acessoAutorizado=$('fiAcesso').checked;f.obsTecnica=$('fiObs').value;f.padraoSeq=padraoEstado.seq.slice();f.defeitos={};
+  document.querySelectorAll('.fiDef').forEach(cb=>{if(cb.checked)f.defeitos[cb.dataset.def]=true;});
+  await dbPut('fichas',f);fecharModal();msg('Ficha interna salva (protegida)');
+}
+
+function renderReceber(){
+  const filtro=$('filtroReceber').value;let lista=cache.receber.slice().reverse();
+  if(filtro!=='todas')lista=lista.filter(c=>c.status===filtro);
+  $('listaReceber').innerHTML=lista.length?`<table><tr><th>Nº</th><th>Cliente</th><th>Descrição</th><th>Original</th><th>Pago</th><th>Saldo</th><th>Venc.</th><th>Status</th><th>Ações</th></tr>
+    ${lista.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);const saldo=c.valorOriginal-(c.pago||0);return `<tr>
+    <td>${c.codigo}</td><td>${cl?cl.nome:'—'}</td><td>${c.descricao}</td><td>${fmtBRL(c.valorOriginal)}</td>
+    <td>${fmtBRL(c.pago||0)}</td><td>${fmtBRL(saldo)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
+    <td><button class="btn-sm btn-ok" onclick="receberPagamento('${c.id}')">Receber</button>
+    <button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','receber')">Comp.</button>
+    ${cl?`<button class="btn-sm btn-warn" onclick="cobrarWhats('${c.id}')">Cobrar</button>`:''}</td></tr>`;}).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem contas.</p>';
+}
+function renderPagar(){
+  $('listaPagar').innerHTML=cache.pagar.length?`<table><tr><th>Descrição</th><th>Fornecedor</th><th>Original</th><th>Pago</th><th>Saldo</th><th>Venc.</th><th>Status</th><th>Ações</th></tr>
+    ${cache.pagar.slice().reverse().map(c=>{const saldo=c.valorOriginal-(c.pago||0);return `<tr>
+    <td>${c.descricao}</td><td>${c.fornecedor||''}</td><td>${fmtBRL(c.valorOriginal)}</td><td>${fmtBRL(c.pago||0)}</td>
+    <td>${fmtBRL(saldo)}</td><td>${c.vencimento||''}</td><td>${statusBadge(c.status)}</td>
+    <td><button class="btn-sm btn-ok" onclick="pagarConta('${c.id}')">Pagar</button>
+    <button class="btn-sm btn-sec" onclick="comprovanteConta('${c.id}','pagar')">Comp.</button></td></tr>`;}).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem contas.</p>';
+}
+function abrirConta(tipo){
+  abrirModal('Nova conta a '+tipo,
+    `<div class="grupo"><label>Descrição*</label><input id="ctDesc"></div>
+     <div class="row"><div class="grupo"><label>Valor original (R$)*</label><input type="number" step="0.01" id="ctValor"></div>
+     <div class="grupo"><label>Vencimento</label><input type="date" id="ctVenc" value="${hoje()}"></div></div>
+     ${tipo==='receber'?`<div class="grupo"><label>Cliente</label><select id="ctCliente"><option value="">—</option>${cache.clientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('')}</select></div>`
+       :`<div class="grupo"><label>Fornecedor</label><input id="ctForn"></div>`}`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn" onclick="salvarConta('${tipo}')">Salvar</button>`);
+}
+async function salvarConta(tipo){
+  const valor=toCent($('ctValor').value);
+  if(!valor||!$('ctDesc').value.trim()){msg('Preencha descrição e valor','err');return;}
+  const base={id:novoId(),codigo:await proximoCodigo(tipo,'C'+tipo[0].toUpperCase()),descricao:$('ctDesc').value,valorOriginal:valor,pago:0,dataLancamento:hoje(),vencimento:$('ctVenc').value,status:'Pendente',origem:'manual'};
+  if(tipo==='receber')base.clienteId=$('ctCliente').value||null;else base.fornecedor=$('ctForn').value;
+  await dbPut(tipo,base);cache[tipo]=await dbGetAll(tipo);
+  fecharModal();tipo==='receber'?renderReceber():renderPagar();msg('Conta criada');
+}
+function receberPagamento(id){
+  const c=cache.receber.find(x=>x.id===id);const saldo=c.valorOriginal-(c.pago||0);
+  abrirModal('Receber pagamento — '+c.codigo,
+    `<p style="margin-bottom:8px">Saldo devedor: <b>${fmtBRL(saldo)}</b></p>
+     <div class="row"><div class="grupo"><label>Valor recebido (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(saldo)}"></div>
+     <div class="grupo"><label>Forma</label><select id="pgForma">${['Dinheiro','PIX','Cartão de débito','Cartão de crédito','Outros'].map(f=>`<option>${f}</option>`).join('')}</select></div></div>
+     <div class="grupo"><label>Novo vencimento do saldo restante (opcional)</label><input type="date" id="pgNovoVenc"></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn-ok" onclick="confirmarRecebimento('${id}')">Confirmar recebimento</button>`);
+}
+async function confirmarRecebimento(id){
+  const c=await dbGet('receber',id);const valor=toCent($('pgValor').value);const saldo=c.valorOriginal-(c.pago||0);
+  if(valor<=0||valor>saldo){msg('Valor inválido. Máximo: '+fmtBRL(saldo),'err');return;}
+  await dbPut('pagamentos',{id:novoId(),contaId:id,valor,forma:$('pgForma').value,data:agora()});
+  c.pago=(c.pago||0)+valor;
+  if(c.pago>=c.valorOriginal)c.status='Pago';else{c.status='Parcialmente pago';if($('pgNovoVenc').value)c.vencimento=$('pgNovoVenc').value;}
+  await dbPut('receber',c);
+  await dbPut('caixa',{id:novoId(),tipo:'entrada',valor,origem:'Recebimento '+c.codigo,motivo:'Conta a receber',data:agora()});
+  cache.receber=await dbGetAll('receber');cache.caixa=await dbGetAll('caixa');
+  fecharModal();renderReceber();msg('Recebimento registrado');
+}
+function pagarConta(id){
+  const c=cache.pagar.find(x=>x.id===id);const saldo=c.valorOriginal-(c.pago||0);
+  abrirModal('Pagar conta',
+    `<p style="margin-bottom:8px">Saldo: <b>${fmtBRL(saldo)}</b></p>
+     <div class="grupo"><label>Valor pago (R$)</label><input type="number" step="0.01" id="pgValor" value="${fromCent(saldo)}"></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button>
+     <button class="btn-ok" onclick="confirmarPagamento('${id}')">Confirmar</button>`);
+}
+async function confirmarPagamento(id){
+  const c=await dbGet('pagar',id);const valor=toCent($('pgValor').value);const saldo=c.valorOriginal-(c.pago||0);
+  if(valor<=0||valor>saldo){msg('Valor inválido','err');return;}
+  c.pago=(c.pago||0)+valor;c.status=c.pago>=c.valorOriginal?'Pago':'Parcialmente pago';
+  await dbPut('pagar',c);
+  await dbPut('pagamentos',{id:novoId(),contaId:id,valor,data:agora(),tipo:'pagar'});
+  await dbPut('caixa',{id:novoId(),tipo:'saida',valor,origem:'Pagamento conta',motivo:c.descricao,data:agora()});
+  cache.pagar=await dbGetAll('pagar');cache.caixa=await dbGetAll('caixa');
+  fecharModal();renderPagar();msg('Pagamento registrado');
+}
+function comprovanteConta(id,tipo){
+  const c=(tipo==='receber'?cache.receber:cache.pagar).find(x=>x.id===id);
+  const cl=c.clienteId?cache.clientes.find(x=>x.id===c.clienteId):null;
+  const docHtml=`<div class="doc" id="docPrint"><div class="cab">${cache.config.logo?`<img src="${cache.config.logo}">`:''}
+      <div><h2>${cache.config.nome||'SPEED TECH'}</h2><small>${cache.config.tel||''}</small></div></div>
+      <h3 style="text-align:center">COMPROVANTE</h3>
+      <p><b>Documento:</b> ${c.codigo}</p>
+      <p><b>Descrição:</b> ${c.descricao}</p>
+      ${cl?`<p><b>Cliente:</b> ${cl.nome}</p>`:''}
+      <p><b>Valor original:</b> ${fmtBRL(c.valorOriginal)}</p>
+      <p><b>Valor pago:</b> ${fmtBRL(c.pago||0)}</p>
+      <p><b>Saldo:</b> ${fmtBRL(c.valorOriginal-(c.pago||0))}</p>
+      <p><b>Status:</b> ${c.status}</p>
+      <p><b>Vencimento:</b> ${c.vencimento||'—'}</p>
+      <p style="text-align:center;font-size:10px;margin-top:20px">${cache.config.rodape||''}</p></div>`;
+  const msgWhats=`*${cache.config.nome||'SPEED TECH'}* — Comprovante ${c.codigo}\nDescrição: ${c.descricao}\nValor original: ${fmtBRL(c.valorOriginal)}\nPago: ${fmtBRL(c.pago||0)}\nSaldo: ${fmtBRL(c.valorOriginal-(c.pago||0))}\nStatus: ${c.status}`;
+  const dados={conta:c,cliente:cl,titulo:'COMPROVANTE'};
+  abrirModal('Comprovante',docHtml,
+    botoesDoc('comprovante',dados,'comprovante_'+c.codigo,msgWhats,cl?cl.telefone:''));
+}
+function cobrarWhats(id){
+  const c=cache.receber.find(x=>x.id===id);const cl=cache.clientes.find(x=>x.id===c.clienteId);
+  const saldo=c.valorOriginal-(c.pago||0);
+  const t=(cl&&cl.telefone||'').replace(/\D/g,'');
+  const txt=`*${cache.config.nome||'SPEED TECH'}* — Aviso de cobrança\n\nOlá ${cl?cl.nome:''},\nConsta em nosso sistema o saldo de *${fmtBRL(saldo)}* referente a "${c.descricao}", com vencimento em ${c.vencimento||'—'}.\n\nPor favor, entre em contato para regularização.`;
+  window.open(`https://wa.me/55${t}?text=${encodeURIComponent(txt)}`,'_blank');
+}
+
+function renderCaixa(){
+  const ent=cache.caixa.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor,0);
+  const sai=cache.caixa.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor,0);
+  $('kpisCaixa').innerHTML=`<div class="kpi ok"><div class="lbl">Entradas</div><div class="val">${fmtBRL(ent)}</div></div><div class="kpi err"><div class="lbl">Saídas</div><div class="val">${fmtBRL(sai)}</div></div><div class="kpi"><div class="lbl">Saldo</div><div class="val">${fmtBRL(ent-sai)}</div></div>`;
+  $('listaCaixa').innerHTML=cache.caixa.length?`<table><tr><th>Data</th><th>Tipo</th><th>Valor</th><th>Origem</th><th>Motivo</th></tr>
+    ${cache.caixa.slice().reverse().map(m=>`<tr><td>${new Date(m.data).toLocaleString('pt-BR')}</td>
+    <td>${m.tipo==='entrada'?'<span class="badge bg-ok">Entrada</span>':'<span class="badge bg-err">Saída</span>'}</td>
+    <td>${fmtBRL(m.valor)}</td><td>${m.origem||''}</td><td>${m.motivo||''}</td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem movimentações.</p>';
+}
+function abrirCaixa(){msg('Caixa aberto (sessão)','ok');}
+function fecharCaixa(){msg('Caixa fechado. Saldo conferido.','warn');}
+function abrirMovCaixa(tipo){
+  const titulos={sangria:'Sangria (saída)',reforco:'Reforço (entrada)',despesa:'Despesa (saída)'};
+  abrirModal(titulos[tipo],
+    `<div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="cxValor"></div>
+     <div class="grupo"><label>Motivo</label><input id="cxMotivo"></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarMovCaixa('${tipo}')">Confirmar</button>`);
+}
+async function salvarMovCaixa(tipo){
+  const valor=toCent($('cxValor').value);
+  if(!valor){msg('Informe o valor','err');return;}
+  const t=(tipo==='reforco')?'entrada':'saida';
+  await dbPut('caixa',{id:novoId(),tipo:t,valor,origem:tipo,motivo:$('cxMotivo').value,data:agora()});
+  cache.caixa=await dbGetAll('caixa');fecharModal();renderCaixa();msg('Lançamento registrado');
+}
+
+function renderNotas(){
+  $('listaNotas').innerHTML=cache.notas.length?`<table><tr><th>Nº</th><th>Tipo</th><th>Fornecedor/Cliente</th><th>Data</th><th>Valor</th><th>Ações</th></tr>
+    ${cache.notas.slice().reverse().map(n=>`<tr><td>${n.numero}</td><td>${n.tipo}</td><td>${n.entidade||''}</td><td>${n.data||''}</td>
+    <td>${fmtBRL(n.valor)}</td><td><button class="btn-sm btn-err" onclick="excluirNota('${n.id}')">Excluir</button></td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Sem documentos.</p>';
+}
+function abrirNota(){
+  abrirModal('Novo documento',
+    `<div class="row"><div class="grupo"><label>Número</label><input id="ntNum"></div>
+     <div class="grupo"><label>Tipo</label><select id="ntTipo"><option>NF-e</option><option>NFS-e</option><option>Recibo</option><option>Outro</option></select></div></div>
+     <div class="grupo"><label>Fornecedor/Cliente</label><input id="ntEnt"></div>
+     <div class="row"><div class="grupo"><label>Data</label><input type="date" id="ntData" value="${hoje()}"></div>
+     <div class="grupo"><label>Valor (R$)</label><input type="number" step="0.01" id="ntValor"></div></div>
+     <div class="grupo"><label>Descrição</label><textarea id="ntDesc" rows="2"></textarea></div>`,
+    `<button class="btn-sec" onclick="fecharModal()">Cancelar</button><button class="btn" onclick="salvarNota()">Salvar</button>`);
+}
+async function salvarNota(){
+  const obj={id:novoId(),numero:$('ntNum').value,tipo:$('ntTipo').value,entidade:$('ntEnt').value,data:$('ntData').value,valor:toCent($('ntValor').value),descricao:$('ntDesc').value,criado:agora()};
+  await dbPut('notas',obj);cache.notas=await dbGetAll('notas');fecharModal();renderNotas();msg('Documento salvo');
+}
+async function excluirNota(id){if(!confirmar('Excluir documento?'))return;await dbDel('notas',id);cache.notas=await dbGetAll('notas');renderNotas();msg('Excluído','warn');}
+
+function gerarRelatorio(){
+  const tipo=$('relTipo').value,ini=$('relIni').value,fim=$('relFim').value;
+  let html='';const dentro=d=>!ini||!fim||(d.slice(0,10)>=ini&&d.slice(0,10)<=fim);
+  if(tipo==='vendas'){const lista=cache.vendas.filter(v=>!v.cancelada&&dentro(v.data));html=`<h3>Vendas (${lista.length})</h3><table><tr><th>Nº</th><th>Data</th><th>Total</th><th>Pago</th></tr>${lista.map(v=>`<tr><td>${v.codigo}</td><td>${new Date(v.data).toLocaleDateString('pt-BR')}</td><td>${fmtBRL(v.total)}</td><td>${fmtBRL(v.pago)}</td></tr>`).join('')}<tr><th colspan="2">Total</th><th>${fmtBRL(lista.reduce((s,v)=>s+v.total,0))}</th><th>${fmtBRL(lista.reduce((s,v)=>s+v.pago,0))}</th></tr></table>`;}
+  else if(tipo==='despesas'){const lista=cache.pagar.filter(c=>c.status==='Pago'&&dentro(c.dataLancamento));html=`<h3>Despesas pagas</h3><table><tr><th>Descrição</th><th>Valor pago</th></tr>${lista.map(c=>`<tr><td>${c.descricao}</td><td>${fmtBRL(c.pago)}</td></tr>`).join('')}<tr><th>Total</th><th>${fmtBRL(lista.reduce((s,c)=>s+c.pago,0))}</th></tr></table>`;}
+  else if(tipo==='estoque'){html=`<h3>Estoque (${cache.produtos.length} produtos)</h3><table><tr><th>Produto</th><th>Estoque</th><th>Custo unit.</th><th>Total</th></tr>${cache.produtos.map(p=>`<tr><td>${p.nome}</td><td>${p.estoque}</td><td>${fmtBRL(p.custo)}</td><td>${fmtBRL(p.custo*p.estoque)}</td></tr>`).join('')}<tr><th colspan="3">Valor total investido</th><th>${fmtBRL(cache.produtos.reduce((s,p)=>s+p.custo*p.estoque,0))}</th></tr></table>`;}
+  else if(tipo==='os'){const lista=cache.os.filter(o=>dentro(o.data));html=`<h3>Ordens de serviço (${lista.length})</h3><table><tr><th>OS</th><th>Status</th><th>Total</th></tr>${lista.map(o=>`<tr><td>${o.codigo}</td><td>${o.status}</td><td>${fmtBRL(o.total||0)}</td></tr>`).join('')}</table>`;}
+  else if(tipo==='receber'){html=`<h3>Contas a receber</h3><table><tr><th>Documento</th><th>Descrição</th><th>Saldo</th><th>Status</th></tr>${cache.receber.map(c=>`<tr><td>${c.codigo}</td><td>${c.descricao}</td><td>${fmtBRL(c.valorOriginal-(c.pago||0))}</td><td>${c.status}</td></tr>`).join('')}<tr><th colspan="2">Total a receber</th><th>${fmtBRL(cache.receber.filter(c=>c.status!=='Pago'&&c.status!=='Cancelado').reduce((s,c)=>s+(c.valorOriginal-(c.pago||0)),0))}</th><th></th></tr></table>`;}
+  else if(tipo==='clientes'){const inad=cache.receber.filter(c=>c.status==='Vencido');html=`<h3>Clientes inadimplentes</h3><table><tr><th>Cliente</th><th>Saldo</th></tr>${inad.map(c=>{const cl=cache.clientes.find(x=>x.id===c.clienteId);return `<tr><td>${cl?cl.nome:'—'}</td><td>${fmtBRL(c.valorOriginal-(c.pago||0))}</td></tr>`;}).join('')}</table>`;}
+  else html='<p>Selecione um tipo de relatório.</p>';
+  $('relResultado').innerHTML=html;
+}
+
+async function gerarBackup(){
+  try{
+    const dados={versao:'1.6',data:agora(),config:cache.config};
+    for(const s of STORES){if(s==='config')continue;dados[s]=await dbGetAll(s);}
+    const json=JSON.stringify(dados);
+    const blob=new Blob([json],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    const nome='SPEEDTECH_BACKUP_'+new Date().toISOString().slice(0,10)+'_'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.json';
+    a.href=url;a.download=nome;a.click();
+    URL.revokeObjectURL(url);
+    await dbPut('backups',{id:novoId(),nome,data:agora(),tamanho:blob.size,situacao:'Gerado'});
+    renderBackup();msg('Backup gerado: '+nome);
+  }catch(e){msg('Erro ao gerar backup: '+e.message,'err');}
+}
+function restaurarBackup(ev){
+  const file=ev.target.files[0];if(!file)return;
+  if(!confirmar('A restauração substituirá os dados atuais. Um backup de segurança será gerado. Continuar?'))return;
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    try{
+      const dados=JSON.parse(reader.result);
+      if(!dados.versao)throw new Error('Arquivo inválido');
+      await gerarBackup();
+      for(const s of STORES){if(s==='config')continue;const all=await dbGetAll(s);for(const item of all)await dbDel(s,item.id);}
+      if(dados.config)await dbPut('config',dados.config);
+      for(const s of STORES){if(s==='config')continue;if(Array.isArray(dados[s]))for(const item of dados[s])await dbPut(s,item);}
+      await carregarCache();await carregarConfig();renderBackup();
+      msg('Backup restaurado com sucesso');location.reload();
+    }catch(e){msg('Erro na restauração: '+e.message,'err');}
+  };
+  reader.readAsText(file);ev.target.value='';
+}
+async function renderBackup(){
+  const hist=await dbGetAll('backups');
+  $('histBackup').innerHTML=hist.length?`<table><tr><th>Arquivo</th><th>Data</th><th>Tamanho</th><th>Situação</th></tr>
+    ${hist.slice().reverse().map(b=>`<tr><td>${b.nome}</td><td>${new Date(b.data).toLocaleString('pt-BR')}</td><td>${(b.tamanho/1024).toFixed(1)} KB</td><td>${b.situacao}</td></tr>`).join('')}</table>`
+    :'<p style="color:var(--txt2)">Nenhum backup gerado nesta instalação.</p>';
+}
+
+async function carregarCache(){
+  cache.clientes=await dbGetAll('clientes');cache.produtos=await dbGetAll('produtos');cache.servicos=await dbGetAll('servicos');
+  cache.fornecedores=await dbGetAll('fornecedores');cache.vendas=await dbGetAll('vendas');cache.orcamentos=await dbGetAll('orcamentos');
+  cache.os=await dbGetAll('os');cache.receber=await dbGetAll('receber');cache.pagar=await dbGetAll('pagar');
+  cache.caixa=await dbGetAll('caixa');cache.estoque=await dbGetAll('estoque');cache.notas=await dbGetAll('notas');cache.pagamentos=await dbGetAll('pagamentos');
+}
+function relogio(){const d=new Date();$('relogio').textContent=d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR');}
+async function iniciarSistema(){
+  if(sistemaIniciado)return;
+  sistemaIniciado=true;
+  try{
+    await abrirDB();await carregarConfig();await carregarCache();
+    document.documentElement.style.setProperty('--azul',cache.config.cor1||'#0d47a1');
+    renderDashboard();setInterval(relogio,1000);relogio();
+    if(!localStorage.getItem(LS_PREF)){localStorage.setItem(LS_PREF,'ok');msg('Bem-vindo à SPEED TECH! Configure sua empresa em Configurações.','warn');}
+  }catch(e){msg('Erro ao iniciar o banco de dados local: '+e.message,'err');}
+}
+window.addEventListener('load',()=>{
+  setTimeout(()=>$('loginUsuario').focus(),200);
+  try{const u=localStorage.getItem('speedtech_sessao');if(u){const user=USUARIOS_PERMITIDOS.find(x=>x.usuario===u);if(user){usuarioLogado=user;entrarNoSistema();}}}catch(e){}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMenu();});
+setInterval(async()=>{
+  if(!db||!sistemaIniciado)return;
+  const hojeStr=hoje();let mudou=false;
+  for(const c of cache.receber){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<hojeStr){c.status='Vencido';await dbPut('receber',c);mudou=true;}}
+  for(const c of cache.pagar){if((c.status==='Pendente'||c.status==='Parcialmente pago')&&c.vencimento&&c.vencimento<hojeStr){c.status='Vencido';await dbPut('pagar',c);mudou=true;}}
+  if(mudou){cache.receber=await dbGetAll('receber');cache.pagar=await dbGetAll('pagar');}
+},60000);
+</script>
+</body>
+</html>
